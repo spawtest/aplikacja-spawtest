@@ -4120,6 +4120,29 @@ $('pclr').onclick = () => { pview.status = null; renderP(); };
 /* podgląd dokumentu z Dysku Google */
 const driveAU = () => { let k = ''; try{ k = localStorage.getItem('drive-konto')||''; }catch(x){} return k ? 'authuser='+encodeURIComponent(k) : ''; }; // przy kilku kontach Google w przeglądarce podgląd otwiera się na koncie, na którym leżą pliki aplikacji
 const driveView = (id) => 'https://drive.google.com/file/d/'+id+'/view'+(driveAU() ? '?'+driveAU() : '');
+// podgląd Excela (.xlsx), Worda (.docx) i tekstu w oknie podglądu – bez serwera i bez konta Google
+async function docHtml(name, mime, u8){
+  const esc = (s) => String(s==null ? '' : s).replace(/[&<>]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const head = '<!DOCTYPE html><meta charset="utf-8"><title>'+esc(name)+'</title><style>body{font:13px Arial,sans-serif;margin:16px;color:#111}h2{font-size:15px;margin:18px 0 6px}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:3px 6px;vertical-align:top;white-space:pre-wrap;max-width:420px}th{background:#f0f0f0;font-weight:normal;color:#555}p{margin:0 0 6px}pre{white-space:pre-wrap;font:13px Consolas,monospace}@media print{h2{break-before:page}h2:first-of-type{break-before:auto}}</style>';
+  const ext = (/\.([a-z0-9]+)$/i.exec(name) || [])[1] || '';
+  if(/xlsx|xlsm/i.test(ext) || /spreadsheetml/.test(mime)){
+    const sh = await xlsxRead(u8.buffer); let h = head;
+    sh.forEach((s) => { if(!s.maxRow) return; h += '<h2>'+esc(s.name)+'</h2><table><tr><th></th>'; for(let c=1;c<=s.maxCol;c++) h += '<th>'+oxL(c)+'</th>'; h += '</tr>';
+      for(let r=1;r<=s.maxRow;r++){ if(s.hidden.has(r)) continue; let row = '', any = false; for(let c=1;c<=s.maxCol;c++){ const v = s.cells[oxL(c)+r]; if(v!=null) any = true; row += '<td>'+esc(oxS(v))+'</td>'; } if(any) h += '<tr><th>'+r+'</th>'+row+'</tr>'; }
+      h += '</table>'; });
+    return h;
+  }
+  if(/docx/i.test(ext) || /wordprocessingml/.test(mime)){
+    const z = await oxZip(u8.buffer), x = await z.get('word/document.xml'); if(!x) return '';
+    let h = head; const body = x.replace(/<w:tab\/>/g, '<w:t>\t</w:t>').replace(/<w:br\/>/g, '<w:t>\n</w:t>'), wT = (s) => { let o = ''; for(const m of String(s).matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)) o += m[1]; return oxUnesc(o); };
+    body.replace(/<w:tbl>[\s\S]*?<\/w:tbl>|<w:p[ >][\s\S]*?<\/w:p>/g, (blk) => {
+      if(/^<w:tbl>/.test(blk)){ h += '<table>'; (blk.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g) || []).forEach((tr) => { h += '<tr>'; (tr.match(/<w:tc>[\s\S]*?<\/w:tc>/g) || []).forEach((tc) => { h += '<td>'+esc((tc.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []).map(wT).join('\n'))+'</td>'; }); h += '</tr>'; }); h += '</table><br>'; }
+      else h += '<p>'+(esc(wT(blk)) || '&nbsp;')+'</p>'; return ''; });
+    return h;
+  }
+  if(/^(txt|csv|eml)$/i.test(ext) || /^text\//.test(mime)) return head+'<pre>'+esc(new TextDecoder().decode(u8))+'</pre>';
+  return '';
+}
 function openDoc(title, docs, idx){
   const dlg = $('prevdlg'); if(!docs || !docs.length) return;
   const bar = $('prevb'); bar.replaceChildren();
@@ -4132,7 +4155,9 @@ function openDoc(title, docs, idx){
         const bin = atob(o.b64), u8 = new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) u8[k] = bin.charCodeAt(k);
         const url = URL.createObjectURL(new Blob([u8], {type:o.mime||'application/octet-stream'})); if(f.dataset.url) URL.revokeObjectURL(f.dataset.url); f.dataset.url = url;
         $('prevd').href = url; $('prevd').setAttribute('download', o.name||'plik'); $('prevp').href = url; $('prevo').href = docs[i].kl ? url : driveView(docs[i].id); $('prevo').hidden = !!docs[i].kl; $('prevnote').hidden = !!(docs[i].bad || docs[i].kl);
-        if(/pdf|image\//.test(o.mime||'')){ f.removeAttribute('srcdoc'); f.src = url; } else f.srcdoc = '<p style="font:14px sans-serif;padding:20px">Tego pliku ('+String(o.name||'').replace(/[<>&]/g,'')+') nie da się pokazać w podglądzie – pobierz go przyciskiem „⬇ Pobierz”.</p>';
+        if(/pdf|image\//.test(o.mime||'')){ f.removeAttribute('srcdoc'); f.src = url; return; }
+        const nope = '<p style="font:14px sans-serif;padding:20px">Tego pliku ('+String(o.name||'').replace(/[<>&]/g,'')+') nie da się pokazać w podglądzie – pobierz go przyciskiem „⬇ Pobierz”.</p>';
+        return docHtml(o.name||'', o.mime||'', u8).then((h) => { if(f.dataset.tok!==tok) return; if(!h){ f.srcdoc = nope; return; } f.srcdoc = h; const hu = URL.createObjectURL(new Blob([h], {type:'text/html'})); $('prevp').href = hu; }).catch(() => { if(f.dataset.tok===tok) f.srcdoc = nope; });
       }).catch((e) => { if(f.dataset.tok===tok) f.srcdoc = '<p style="font:14px sans-serif;padding:20px;color:#b00">'+String(e.message||e).replace(/[<>&]/g,'')+'</p>'; });
       Array.from(bar.children).forEach((b,j) => b.setAttribute('aria-pressed', String(j===i))); return;
     }
