@@ -3154,8 +3154,9 @@ function openBadEdit(id, note){
   const KOR = !ok && !!rec.numer;
   if(!ok && !bCanZat()){ const nz = document.createElement('span'); nz.className = 'msg'; nz.textContent = 'Zatwierdza osoba z prawem zatwierdzania.'; nz.style.alignSelf = 'center'; btns.appendChild(nz); }
   if(!ok && bCanZat()) mk(KOR ? 'Zatwierdź korektę i wygeneruj sprawozdanie' : 'Zatwierdź i wygeneruj sprawozdanie', async () => {
-    const w = bWarn(d); if(w.length && !confirm('Do sprawdzenia:\n– '+w.join('\n– ')+'\n\nZatwierdzić mimo to? Po zatwierdzeniu '+(KOR ? 'dane zostaną zablokowane.' : 'nadawany jest numer sprawozdania i danych nie można już zmienić.'))) return;
-    if(!w.length && !confirm(KOR ? 'Zatwierdzić korektę nr '+(d.korekta||1)+' sprawozdania '+rec.numer+'? Numer bez zmian, data wydania = dzisiaj.' : 'Zatwierdzić sprawozdanie? Zostanie nadany kolejny numer, a dane zostaną zablokowane.')) return;
+    const PODP = '\n\nZatwierdzając potwierdzasz, że badanie wykonał(a): '+(d.wykonawca||'—')+(d.ocen ? ', ocenił(a): '+d.ocen : '')+'. Ich podpisy (jeśli są w aplikacji) zostaną wstawione na sprawozdanie; zapisze się, kto i kiedy zatwierdził.';
+    const w = bWarn(d); if(w.length && !confirm(PODP.slice(2)+'\n\n'+'Do sprawdzenia:\n– '+w.join('\n– ')+'\n\nZatwierdzić mimo to? Po zatwierdzeniu '+(KOR ? 'dane zostaną zablokowane.' : 'nadawany jest numer sprawozdania i danych nie można już zmienić.'))) return;
+    if(!w.length && !confirm(PODP.slice(2)+'\n\n'+(KOR ? 'Zatwierdzić korektę nr '+(d.korekta||1)+' sprawozdania '+rec.numer+'? Numer bez zmian, data wydania = dzisiaj.' : 'Zatwierdzić sprawozdanie? Zostanie nadany kolejny numer, a dane zostaną zablokowane.'))) return;
     if(KOR) d.data_wydania = new Date().toISOString().slice(0,10);
     busy(true);
     try{
