@@ -365,7 +365,10 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
     <p id="lgmsg" class="lgmsg" role="status"></p>
   </div>
 </div>
-<div id="klpanel" class="wrap2" style="max-width:1100px;margin:24px auto;padding:0 20px"><section class="card"><h1 style="margin:0 0 4px">Sprawozdania z badań</h1><p class="sub" id="klfirma" style="margin:0 0 12px"></p><p class="msg" id="klmsg"></p><div style="overflow:auto"><table><thead><tr><th>Nr sprawozdania</th><th>Metoda</th><th>Data badania</th><th>Data wydania</th><th>Nr zlecenia</th><th>Obiekt</th><th>Badany element</th><th></th></tr></thead><tbody id="klbody"></tbody></table></div><p class="msg" style="margin-top:12px">Sprawozdania udostępnia Laboratorium Badań Nieniszczących SPAWTEST sp. z o.o. Podgląd otwiera PDF; z podglądu można go wydrukować („🖨 Drukuj”) albo pobrać („⬇ Pobierz”).</p></section></div>
+<div id="klpanel" class="wrap2" style="max-width:1100px;margin:24px auto;padding:0 20px"><section class="card"><h1 style="margin:0 0 4px">Panel klienta – sprawozdania z badań</h1><p class="sub" id="klfirma" style="margin:0 0 12px"></p><p class="msg" id="klmsg"></p><div style="overflow:auto"><table><thead><tr><th>Nr sprawozdania</th><th>Metoda</th><th>Data badania</th><th>Data wydania</th><th>Nr zlecenia</th><th>Obiekt</th><th>Badany element</th><th></th></tr></thead><tbody id="klbody"></tbody></table></div><div id="kldocs" hidden><h2 style="margin:22px 0 6px;font-size:18px">Dokumenty laboratorium</h2><div id="klfirmy" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+<h2 style="margin:22px 0 6px;font-size:18px">Uprawnienia personelu</h2><p class="sub" style="margin:0 0 8px">Ważne certyfikaty kompetencji (PN-EN ISO 9712) i zatwierdzenia personelu do badań urządzeń ciśnieniowych (PED).</p>
+<div style="overflow:auto"><table><thead><tr><th>Osoba</th><th>Metoda</th><th>Stopień</th><th>Nr certyfikatu</th><th>Ważny do</th><th>Zatwierdzenie PED</th><th></th></tr></thead><tbody id="klpers"></tbody></table></div></div>
+<p class="msg" style="margin-top:12px">Sprawozdania udostępnia Laboratorium Badań Nieniszczących SPAWTEST sp. z o.o. Podgląd otwiera PDF; z podglądu można go wydrukować („🖨 Drukuj”) albo pobrać („⬇ Pobierz”).</p></section></div>
 <dialog id="usrdlg">
   <div class="usrhd"><h3>Użytkownicy</h3><button type="button" id="usrx">Zamknij</button></div>
   <p class="usrnote">Dostęp „pełny” – wszystkie zakładki (dane kadrowe nadal z osobnym hasłem). „Badania” – tylko zakładka Badania. „Administrator” – wszystko i zarządzanie kontami. „Klient” – tylko panel z zatwierdzonymi sprawozdaniami swojej firmy (PDF); w polu Imię wpisz login, nazwisko zostaw puste, firmę wybierz z listy (nazwa dokładnie jak w rejestrze). Wg PO/21 wyniki przekazuje się elektronicznie na wyraźne żądanie klienta – zachowaj jego prośbę.</p>
@@ -4220,7 +4223,7 @@ function openDoc(title, docs, idx){
         if(r.status===404) return null; if(!r.ok) return r.text().then((t) => { throw new Error(t || ('błąd '+r.status)); });
         const cd = r.headers.get('Content-Disposition') || '', nm = /filename\*=UTF-8''([^;]+)/.exec(cd);
         return r.arrayBuffer().then((b) => ({u8:new Uint8Array(b), mime:r.headers.get('Content-Type')||'', name:nm ? decodeURIComponent(nm[1]) : 'plik'})); });
-      (onSrv ? srvGet() : (docs[i].kl ? scriptCall('klfile', {id:docs[i].id}) : badCall(docs[i].mail ? 'badmailfile' : 'badfile', {id:docs[i].id}))).then((o) => { if(f.dataset.tok!==tok) return;
+      (onSrv ? srvGet() : (docs[i].kl ? scriptCall('klfile', docs[i].doc ? {doc:docs[i].doc} : {id:docs[i].id}) : badCall(docs[i].mail ? 'badmailfile' : 'badfile', {id:docs[i].id}))).then((o) => { if(f.dataset.tok!==tok) return;
         if(onSrv && !o){ f.dataset.tok = ''; return showDrive(i); } // np. normy – zostały na Dysku Google
         if(!o || (!o.b64 && !o.u8)) throw new Error('Skrypt Google jest w starej wersji – wklej najnowszy Code.gs (2026-12-30e) i wdróż Nową wersję.');
         let u8 = o.u8; if(!u8){ const bin = atob(o.b64); u8 = new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) u8[k] = bin.charCodeAt(k); }
@@ -5275,6 +5278,13 @@ async function klLoad(){
       [r.numer+(r.korekta>0 ? ' (korekta '+r.korekta+')' : ''), r.metoda, klD(r.data_badania), klD(r.data_wydania), r.nr_zlecenia, r.obiekt, r.element].forEach((v, i) => { const td = document.createElement('td'); td.textContent = v||''; if(i===0) td.style.fontWeight = '600'; tr.appendChild(td); });
       const ta = document.createElement('td'); ta.className = 'a'; const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = '📄 Podgląd / PDF'; b.onclick = () => openDoc(r.numer||'Sprawozdanie', [{label:'sprawozdanie', id:r.id, kl:true}], 0); ta.appendChild(b); tr.appendChild(ta); tb.appendChild(tr); });
     m.textContent = rows.length ? 'Sprawozdań: '+rows.length+'.' : 'Nie ma jeszcze udostępnionych sprawozdań.';
+    const D = o.docs || {firma:[], personel:[]}, kb = (t, title, doc) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = t; b.onclick = () => openDoc(title, [{label:'', id:doc, doc, kl:true}], 0); return b; };
+    $('kldocs').hidden = !(D.firma.length || D.personel.length);
+    $('klfirmy').replaceChildren(...D.firma.map((x) => kb('📄 '+x.nazwa, x.nazwa, x.k)));
+    const pb = $('klpers'); pb.replaceChildren(); let prev = '';
+    D.personel.forEach((x) => { const tr = document.createElement('tr');
+      [x.osoba===prev ? '' : x.osoba, x.metoda, x.poziom, x.nr, klD(x.do), [x.ped_nr, x.ped ? 'do '+klD(x.ped) : ''].filter(Boolean).join(', ')].forEach((v, i) => { const td = document.createElement('td'); td.textContent = v||''; if(i===0) td.style.fontWeight = '600'; tr.appendChild(td); });
+      const ta = document.createElement('td'); ta.className = 'a'; if(x.k) ta.appendChild(kb('📄 Certyfikat', x.osoba+' – '+x.metoda, x.k)); if(x.kp) ta.appendChild(kb('📄 PED', x.osoba+' – PED', x.kp)); tr.appendChild(ta); pb.appendChild(tr); prev = x.osoba; });
   }catch(e){ m.textContent = e.message; m.className = 'msg err'; }
 }
 async function authStart(){
@@ -5298,7 +5308,9 @@ $('lgf').onsubmit = async (ev) => {
   }catch(e){ lgMsg(e.message); $('lgp').select(); }
   finally{ b.disabled = false; }
 };
+const KL_PAGE = /^\/klient\/?$/.test(location.pathname) || /[?&]klient(=|&|$)/.test(location.search);
 $('lgkl').onclick = () => { const on = $('login').classList.toggle('kl'); $('lgn').required = !on; $('lgi').previousSibling.textContent = on ? 'Login' : 'Imię'; $('lgkl').textContent = on ? 'Pracownik laboratorium? Zaloguj się imieniem i nazwiskiem' : 'Klient laboratorium? Zaloguj się loginem'; };
+if(KL_PAGE){ $('lgkl').click(); $('lgkl').hidden = true; document.querySelector('#login h1').textContent = 'Panel klienta'; document.querySelector('#login .lgsub').textContent = 'Sprawozdania z badań i dokumenty Laboratorium Badań Nieniszczących SPAWTEST sp. z o.o.'; document.title = 'SPAWTEST – panel klienta'; }
 $('lgboot').onsubmit = async (ev) => {
   ev.preventDefault();
   if($('lbp').value !== $('lbp2').value){ lgMsg('Hasła się różnią.'); return; }
