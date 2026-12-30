@@ -531,7 +531,7 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
     <div class="brow"><input id="badpwd" type="password" placeholder="Hasło do badań" autocomplete="off"><button type="button" id="badlogin">Zaloguj / odśwież</button></div></div>
   <section class="card">
     <div class="brow" style="margin:0 0 10px"><button type="button" id="bnew">+ Nowe zlecenie (ręcznie)</button><button type="button" id="bnewf">⬆ Wgraj zlecenie z pliku</button></div>
-    <div class="ptabs"><button type="button" id="btabzl" aria-pressed="false" style="font-weight:600">📋 Rejestr zleceń</button><button type="button" id="btabrt" aria-pressed="true">Badania radiograficzne RT</button><button type="button" id="btabut" aria-pressed="false">Badania ultradźwiękowe UT</button><button type="button" id="btabmt" aria-pressed="false">Badania magnetyczno-proszkowe MT</button><button type="button" id="btabpt" aria-pressed="false">Badania penetracyjne PT</button><button type="button" id="btabvt" aria-pressed="false">Badania wizualne VT</button><button type="button" id="btabkl" aria-pressed="false">Klienci</button></div>
+    <div class="ptabs"><button type="button" id="btabzl" aria-pressed="false" style="font-weight:600">📋 Rejestr zleceń</button><button type="button" id="btabrt" aria-pressed="true">Badania radiograficzne RT</button><button type="button" id="btabut" aria-pressed="false">Badania ultradźwiękowe UT</button><button type="button" id="btabmt" aria-pressed="false">Badania magnetyczno-proszkowe MT</button><button type="button" id="btabpt" aria-pressed="false">Badania penetracyjne PT</button><button type="button" id="btabvt" aria-pressed="false">Badania wizualne VT</button><button type="button" id="btabin" aria-pressed="false" title="Twardość HT, ferryt FE, szczelność LT, grubość UTT, skład chemiczny PMI – sprawozdania z Worda, wpisy ręczne">Inne: HT, FE, LT, UTT, PMI</button><button type="button" id="btabkl" aria-pressed="false">Klienci</button></div>
     <div class="ptabs" id="bsubtabs" style="margin-top:-6px"><button type="button" id="bsubrej" aria-pressed="true">Rejestr sprawozdań</button><button type="button" id="bsubset" aria-pressed="false">Ustawienia, środki i normy</button><button type="button" id="bsubgl" aria-pressed="false" hidden>Głowice</button></div>
     <div hidden><button type="button" id="btabset"></button><button type="button" id="btabsetmt"></button><button type="button" id="btabsetvt"></button><button type="button" id="btabsetut"></button><button type="button" id="btabsetrt"></button></div>
     <p class="msg" id="badmsg" style="margin:0 0 8px">Podaj hasło do badań i kliknij „Zaloguj / odśwież”.</p>
@@ -2212,11 +2212,11 @@ async function loadBad(msgEl){
 }
 function drawBad(){
   const q = BAD.q.trim().toLowerCase(), body = $('btbody'); body.replaceChildren();
-  const list = BAD.rows.filter((r) => (r.metoda||'PT')===curMet() && (!BAD.st || r.status===BAD.st) && (!q || [r.numer, r.klient, r.nr_zlecenia, r.obiekt, r.element].join(' ').toLowerCase().indexOf(q)>=0))
+  const inn = BAD.tab==='in', list = BAD.rows.filter((r) => (inn ? B_MX.includes(r.metoda) : (r.metoda||'PT')===curMet()) && (!BAD.st || r.status===BAD.st) && (!q || [r.numer, r.klient, r.nr_zlecenia, r.obiekt, r.element].join(' ').toLowerCase().indexOf(q)>=0))
     .sort((a,b) => (b.utworzono||'').localeCompare(a.utworzono||'') || b.id.localeCompare(a.id));
   list.forEach((r) => {
     const tr = document.createElement('tr'), ok = r.status==='Zatwierdzone';
-    const cells = [r.numer || '—', null, bDMY(r.data_badania), String(r.klient||'').split('\n')[0], r.nr_zlecenia, r.obiekt, r.element];
+    const cells = [(inn && r.numer && r.numer.indexOf(r.metoda)<0 ? r.metoda+' ' : '')+(r.numer || '—'), null, bDMY(r.data_badania), String(r.klient||'').split('\n')[0], r.nr_zlecenia, r.obiekt, r.element];
     cells.forEach((c, i) => { const td = document.createElement('td'); if(i===1){ const s = document.createElement('span'); s.className = 'bst '+(ok ? 'ok' : 'wip'); s.textContent = r.status; td.appendChild(s); } else { td.textContent = c||''; if(i===0) td.style.fontWeight = '600'; } tr.appendChild(td); });
     const ta = document.createElement('td'); ta.style.whiteSpace = 'nowrap';
     const mk = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = t; b.onclick = fn; ta.appendChild(b); ta.appendChild(document.createTextNode(' ')); };
@@ -2429,6 +2429,7 @@ function bGroupDlg(parsed, gr, fileId, done){
 }
 const curMet = () => { if(BAD.forceMet) return BAD.forceMet; const t = String(BAD.tab||'').replace(/^set/, ''); return ['mt','vt','ut','rt'].includes(t) ? t.toUpperCase() : 'PT'; };
 const B_METS = [['PT','Penetracyjne PT'],['MT','Magnetyczno-proszkowe MT'],['VT','Wizualne VT'],['UT','Ultradźwiękowe UT'],['RT','Radiograficzne RT']];
+const B_METS_X = [['HT','Twardości HT'],['FE','Zawartości ferrytu FE'],['LT','Szczelności LT'],['UTT','Pomiar grubości UTT'],['PMI','Składu chemicznego PMI']], B_MX = B_METS_X.map((x) => x[0]);
 function openBadNew(mode){
   const manual = mode==='manual';
   BAD.lastOcr = '';
@@ -3587,17 +3588,17 @@ function openZl(id, note){
 
 /* zakładki sekcji */
 function bTab(t){
-  if(t==='zl'){ BAD.tab = 'zl'; ['pt','mt','vt','ut','rt','kl'].forEach((k) => $('btab'+k).setAttribute('aria-pressed', 'false')); $('btabzl').setAttribute('aria-pressed', 'true'); $('bsubtabs').hidden = true; $('bpanpt').hidden = true; $('bpanset').hidden = true; $('bpanzl').hidden = false; drawZl(); return; }
+  if(t==='zl'){ BAD.tab = 'zl'; ['pt','mt','vt','ut','rt','in','kl'].forEach((k) => $('btab'+k).setAttribute('aria-pressed', 'false')); $('btabzl').setAttribute('aria-pressed', 'true'); $('bsubtabs').hidden = true; $('bpanpt').hidden = true; $('bpanset').hidden = true; $('bpanzl').hidden = false; drawZl(); return; }
   $('btabzl').setAttribute('aria-pressed', 'false'); $('bpanzl').hidden = true;
-  BAD.tab = t; const top = {pt:'pt', set:'pt', mt:'mt', setmt:'mt', vt:'vt', setvt:'vt', ut:'ut', setut:'ut', glut:'ut', rt:'rt', setrt:'rt', kl:'kl'}[t] || 'pt', isSet = ['set','setmt','setvt','setut','setrt','glut'].includes(t);
+  BAD.tab = t; const top = {pt:'pt', set:'pt', mt:'mt', setmt:'mt', vt:'vt', setvt:'vt', ut:'ut', setut:'ut', glut:'ut', rt:'rt', setrt:'rt', in:'in', kl:'kl'}[t] || 'pt', isSet = ['set','setmt','setvt','setut','setrt','glut'].includes(t);
   $('bsubgl').hidden = top!=='ut'; $('bsubgl').setAttribute('aria-pressed', String(t==='glut'));
-  ['pt','mt','vt','ut','rt','kl'].forEach((k) => $('btab'+k).setAttribute('aria-pressed', String(top===k)));
-  $('bsubtabs').hidden = top==='kl'; $('bsubrej').setAttribute('aria-pressed', String(!isSet)); $('bsubset').setAttribute('aria-pressed', String(isSet && t!=='glut'));
+  ['pt','mt','vt','ut','rt','in','kl'].forEach((k) => $('btab'+k).setAttribute('aria-pressed', String(top===k)));
+  $('bsubtabs').hidden = top==='kl' || top==='in'; $('bsubrej').setAttribute('aria-pressed', String(!isSet)); $('bsubset').setAttribute('aria-pressed', String(isSet && t!=='glut'));
   const list = !isSet && top!=='kl'; $('bpanpt').hidden = !list; $('bpanset').hidden = list;
   if(list) drawBad(); else drawBSet();
 }
 const BSET_OF = {pt:'set', mt:'setmt', vt:'setvt', ut:'setut', glut:'setut', rt:'setrt'}, BTOP_OF = {set:'pt', setmt:'mt', setvt:'vt', setut:'ut', glut:'ut', setrt:'rt'};
-$('btabpt').onclick = () => bTab('pt'); $('btabmt').onclick = () => bTab('mt'); $('btabvt').onclick = () => bTab('vt'); $('btabut').onclick = () => bTab('ut'); $('btabrt').onclick = () => bTab('rt'); $('btabkl').onclick = () => bTab('kl'); $('btabzl').onclick = () => bTab('zl'); $('zlnewf').onclick = zlImport; $('zlnew').onclick = zlNew; $('zlmail').onclick = zlMail; $('zlinbox').onclick = zlInbox; $('zlq').oninput = drawZl;
+$('btabpt').onclick = () => bTab('pt'); $('btabmt').onclick = () => bTab('mt'); $('btabvt').onclick = () => bTab('vt'); $('btabut').onclick = () => bTab('ut'); $('btabrt').onclick = () => bTab('rt'); $('btabin').onclick = () => bTab('in'); $('btabkl').onclick = () => bTab('kl'); $('btabzl').onclick = () => bTab('zl'); $('zlnewf').onclick = zlImport; $('zlnew').onclick = zlNew; $('zlmail').onclick = zlMail; $('zlinbox').onclick = zlInbox; $('zlq').oninput = drawZl;
 $('bsubrej').onclick = () => bTab(BTOP_OF[BAD.tab] || (['pt','mt','vt'].includes(BAD.tab) ? BAD.tab : 'pt'));
 $('bsubset').onclick = () => bTab(BSET_OF[BAD.tab] || 'set'); $('bsubgl').onclick = () => bTab('glut');
 $('badlogin').onclick = () => { const v = $('badpwd').value.trim(); if(v){ try{ localStorage.setItem(BPWK, v); }catch(e){} } loadBad(); };
@@ -3614,7 +3615,7 @@ function openBadManual(rec){
   document.body.appendChild(dlg);
   const msg = dlg.querySelector('#bmmsg'), say = (t, er) => { msg.textContent = t; msg.className = 'msg'+(er ? ' err' : ''); };
   const host = dlg.querySelector('#bmf'), inp = {};
-  const ml = document.createElement('label'); ml.style.cssText = 'display:flex;flex-direction:column;gap:3px;font-size:13px'; ml.textContent = 'Metoda badania *'; const ms = document.createElement('select'); B_METS.forEach(([m, l]) => ms.add(new Option(l, m))); ms.value = r.metoda || curMet(); ml.appendChild(ms); host.appendChild(ml);
+  const ml = document.createElement('label'); ml.style.cssText = 'display:flex;flex-direction:column;gap:3px;font-size:13px'; ml.textContent = 'Metoda badania *'; const ms = document.createElement('select'); B_METS.concat(B_METS_X).forEach(([m, l]) => ms.add(new Option(l, m))); ms.value = r.metoda || (BAD.tab==='in' ? 'HT' : curMet()); ml.appendChild(ms); host.appendChild(ml);
   F.forEach(([k, l, ty]) => { const lb = document.createElement('label'); lb.style.cssText = 'display:flex;flex-direction:column;gap:3px;font-size:13px'; lb.textContent = l; const i = document.createElement('input'); i.type = ty; i.value = k==='uwagi' ? (d0.uwagi||'') : k==='klient' ? String(r.klient||'').split('\n')[0] : (r[k]||''); if(k==='numer') i.placeholder = 'np. 2026-PT-1640'; lb.appendChild(i); inp[k] = i; host.appendChild(lb); });
   if(!ed) inp.data_wydania.title = 'Puste = data badania';
   const autoRec = ed && d0.auto===true, nb = document.createElement('div'); nb.style.cssText = 'grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-size:13px';
@@ -3644,7 +3645,7 @@ function openBadManual(rec){
       if(v.auto && !o.numer) throw new Error('Skrypt Google jest w starej wersji – wklej najnowszy Code.gs (wersja 2026-12-30d) i wdróż Nową wersję.');
       const nr = o.numer || v.numer, id = o.id || r.id;
       if(file){ const fx = (/\.(docx?)$/i.exec(file.name)||[''])[0].toLowerCase(); const up = await uploadDoc('sprawozdania', file, (nr.replace(/\//g,'-')+' '+v.klient+' '+v.element).slice(0,120), bpw(), say, fx); await badSave('attach', id, {plik_sprawozdania:up.id}); }
-      dlg.close(); if((ms.value||'PT')!==curMet()) bTab(ms.value.toLowerCase());
+      dlg.close(); if(B_MX.includes(ms.value)){ if(BAD.tab!=='in') bTab('in'); } else if((ms.value||'PT')!==curMet() || BAD.tab==='in') bTab(ms.value.toLowerCase());
       $('badmsg').textContent = (v.rezerwacja ? 'Zarezerwowano numer ' : 'Zapisano pozycję ')+nr+' w rejestrze '+v.metoda+'.'; $('badmsg').className = 'msg';
     }catch(e){ say(fix(e), true); ok.disabled = false; }
   };
