@@ -2206,6 +2206,42 @@ const BDEF_VT = () => ({
 });
 function bSettingsVT(){ const s = bSettings(), d = BDEF_VT(); const m = s.vt = s.vt || {}; m.normy = m.normy && m.normy.length ? m.normy : d.normy; m.def = Object.assign({}, d.def, m.def||{}); if(m.def.sprzet==='suwmiarka, spoinomierz, luksomierz, lupa, szczotka druciana') m.def.sprzet = d.def.sprzet; return m; }
 function bSettingsMT(){ const s = bSettings(), d = BDEF_MT(); const m = s.mt = s.mt || {}; m.srodki = m.srodki && m.srodki.length ? m.srodki : d.srodki; m.normy = m.normy && m.normy.length ? m.normy : d.normy; m.def = Object.assign({}, d.def, m.def||{}); return m; }
+/* ----- warianty ustawień domyślnych (komplet: wartości domyślne, normy, zestawy) + przypisanie do klientów ----- */
+const B_VKEYS = {PT:['def','normy','sety'], MT:['def','normy','srodki'], VT:['def','normy']};
+function bVarKeys(MET){ return B_VKEYS[MET] || ['def','normy']; }
+function bVarM(MET){ return MET==='PT' ? bSettings() : MET==='MT' ? bSettingsMT() : MET==='VT' ? bSettingsVT() : bSettingsGen(MET); }
+function bVarInit(M){ if(!Array.isArray(M.warianty) || !M.warianty.length){ M.warianty = [{n:'Standard', klienci:[], def:true}]; M.wAkt = 0; } if(!(M.wAkt>=0 && M.wAkt<M.warianty.length)) M.wAkt = 0; if(!M.warianty.some((v) => v.def)) M.warianty[0].def = true; M.warianty.forEach((v) => { if(!Array.isArray(v.klienci)) v.klienci = []; }); return M.warianty; }
+function bVarSnap(MET, M){ const o = {}; bVarKeys(MET).forEach((k) => { if(M[k]!==undefined) o[k] = JSON.parse(JSON.stringify(M[k])); }); return o; }
+function bVarSwitch(MET, M, i){ const W = bVarInit(M); if(i===M.wAkt || !W[i]) return; W[M.wAkt].dane = bVarSnap(MET, M); const d = W[i].dane || bVarSnap(MET, M); bVarKeys(MET).forEach((k) => { if(d[k]!==undefined) M[k] = JSON.parse(JSON.stringify(d[k])); }); delete W[i].dane; M.wAkt = i; }
+const bVarNk = (x) => String(x||'').toLowerCase().replace(/[„”"'\s.,]/g,'');
+function bVarIdx(M, f){ const W = bVarInit(M); if(f && f.wariant!=null && f.wariant!=='' && W[+f.wariant]) return +f.wariant;
+  const kn = String((f && (f.klient_nazwa || f.klient)) || '').split('\n')[0], kz = kn ? bKlient(kn) : null, names = [kn, kz && kz.n].filter(Boolean).map(bVarNk);
+  let i = names.length ? W.findIndex((v) => v.klienci.some((k) => names.includes(bVarNk(k)))) : -1; if(i<0) i = W.findIndex((v) => v.def); return i<0 ? 0 : i; }
+function bVarFor(MET, M, f){ const i = bVarIdx(M, f), W = M.warianty; if(i===M.wAkt) return M; const d = W[i].dane || {}, o = Object.assign({}, M);
+  bVarKeys(MET).forEach((k) => { if(d[k]!==undefined) o[k] = k==='def' ? Object.assign({}, M.def, d.def) : d[k]; }); return o; }
+function bVarBar(MET, M, host, redraw){
+  const W = bVarInit(M), s = bSettings(), v = W[M.wAkt];
+  const box = document.createElement('div'); box.className = 'setbox'; box.style.borderLeft = '4px solid #c72b27';
+  box.innerHTML = '<h3>Warianty ustawień domyślnych '+eh(MET)+'</h3><p class="msg" style="margin:0 0 8px">Wariant to komplet ustawień poniżej ('+(MET==='PT' ? 'zestawy preparatów, ' : MET==='MT' ? 'środki wykrywające, ' : '')+'normy, wartości domyślne). Nowe sprawozdanie bierze wariant przypisany do klienta, a dla pozostałych klientów wariant domyślny. Wybierz wariant, żeby go zobaczyć i edytować, potem „Zapisz ustawienia”.</p>';
+  const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center';
+  const sel = document.createElement('select'); sel.style.minWidth = '260px'; W.forEach((x, i) => sel.add(new Option(x.n+(x.def ? ' – domyślny' : '')+(x.klienci.length ? ' ('+x.klienci.length+' klient'+(x.klienci.length===1 ? '' : 'ów')+')' : ''), i))); sel.value = M.wAkt;
+  sel.onchange = () => { bVarSwitch(MET, M, +sel.value); redraw(); };
+  const btn = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = fn; return b; };
+  const nm = document.createElement('input'); nm.type = 'text'; nm.value = v.n; nm.placeholder = 'Nazwa wariantu'; nm.style.maxWidth = '220px'; nm.oninput = () => { v.n = nm.value; sel.options[M.wAkt].text = nm.value+(v.def ? ' – domyślny' : ''); };
+  const dl = document.createElement('label'); dl.style.cssText = 'display:flex;gap:6px;align-items:center;font-weight:400'; const dc = document.createElement('input'); dc.type = 'checkbox'; dc.style.width = 'auto'; dc.checked = !!v.def; dc.disabled = !!v.def; dc.onchange = () => { W.forEach((x) => x.def = false); v.def = true; redraw(); }; dl.append(dc, document.createTextNode('Domyślny dla pozostałych klientów'));
+  row.append(sel, nm, btn('＋ Nowy wariant (kopia tego)', () => { const n = (v.n||'Wariant')+' – kopia'; W.push({n, klienci:[], def:false, dane:bVarSnap(MET, M)}); bVarSwitch(MET, M, W.length-1); redraw(); }),
+    btn('Usuń wariant', () => { if(W.length<2) return alert('To jedyny wariant – nie można go usunąć.'); if(!confirm('Usunąć wariant „'+v.n+'”? Przypisani klienci dostaną wariant domyślny.')) return; const was = v.def; W.splice(M.wAkt, 1); const j = 0; const d = W[j].dane || {}; bVarKeys(MET).forEach((k) => { if(d[k]!==undefined) M[k] = JSON.parse(JSON.stringify(d[k])); }); delete W[j].dane; M.wAkt = j; if(was) W[0].def = true; redraw(); }), dl);
+  box.appendChild(row);
+  const kl = document.createElement('div'); kl.style.marginTop = '8px'; const lb = document.createElement('label'); lb.textContent = 'Klienci, dla których ten wariant jest domyślny (każdy w osobnym wierszu, nazwa jak w bazie klientów)'; const ta = document.createElement('textarea'); ta.rows = 3; ta.value = v.klienci.join('\n');
+  const warn = document.createElement('p'); warn.className = 'msg'; warn.style.margin = '4px 0 0';
+  const chk = () => { const other = []; W.forEach((x, i) => { if(i!==M.wAkt) x.klienci.forEach((k) => { if(v.klienci.some((y) => bVarNk(y)===bVarNk(k))) other.push(k+' → „'+x.n+'”'); }); }); const known = (s.klienci||[]).map((k) => bVarNk(k.n)), unk = v.klienci.filter((k) => !known.includes(bVarNk(k)));
+    warn.textContent = (other.length ? 'Uwaga, klient przypisany też do innego wariantu (wygrywa wcześniejszy na liście): '+other.join('; ')+'. ' : '')+(unk.length ? 'Nie ma w bazie klientów (sprawdź pisownię): '+unk.join('; ')+'.' : ''); warn.className = 'msg'+(other.length || unk.length ? ' err' : ''); };
+  ta.oninput = () => { v.klienci = ta.value.split('\n').map((x) => x.trim()).filter(Boolean); chk(); };
+  const ks = document.createElement('select'); ks.add(new Option('＋ dodaj klienta z bazy…', '')); (s.klienci||[]).forEach((k) => { if(k.n) ks.add(new Option(k.n, k.n)); });
+  ks.onchange = () => { if(ks.value && !v.klienci.some((x) => bVarNk(x)===bVarNk(ks.value))){ v.klienci.push(ks.value); ta.value = v.klienci.join('\n'); chk(); } ks.value = ''; };
+  kl.append(lb, ta, ks, warn); box.appendChild(kl); chk();
+  host.appendChild(box);
+}
 const B_KLIENCI_BAZA = [{"n": "MISP Sp. z o.o.", "ul": "ul. Długa 61", "mi": "09-400 Płock"}, {"n": "ENERGOREM PŁOCK sp. z o.o.", "ul": "ul. Zglenickiego 42G", "mi": "09-411 Płock"}, {"n": "ZRUG Sp. z o.o.", "ul": "ul. Taczaka 13/3", "mi": "61-819 Poznań"}, {"n": "PERN S.A.", "ul": "ul. Wyszogrodzka 133", "mi": "09-410 Płock"}, {"n": "ECO Kutno sp. z o.o.", "ul": "ul. Oporowska 10A", "mi": "99-300 Kutno"}, {"n": "INCANA Tomasz Dymczak", "ul": "Ulanica 162", "mi": "36-065 Dynów"}, {"n": "Termoizolacja i Antykorozja „TERBUD” Bogdan Jonkwisz", "ul": "ul. Zglenickiego 40J", "mi": "09-411 Płock"}, {"n": "EwiKor S.A.", "ul": "ul. Bydgoska 1", "mi": "86-100 Świecie"}, {"n": "JARMAR sp. z o.o.", "ul": "ul. Zglenickiego 38", "mi": "09-411 Płock"}, {"n": "SPEC-REM S.A.", "ul": "ul. Zglenickiego 46M", "mi": "09-411 Płock"}, {"n": "ZRE KATOWICE S.A.", "ul": "ul. Gen. Zygmunta Waltera Jankego 13", "mi": "40-615 Katowice"}, {"n": "MOSTOSTAL PŁOCK S.A.", "ul": "ul. Targowa 12", "mi": "09-400 Płock"}, {"n": "GL STEEL Sp. z o.o.", "ul": "ul. Ogrody 19/2", "mi": "03-987 Warszawa"}, {"n": "ENERGOP sp. z o.o.", "ul": "ul. Inżynierska 32", "mi": "96-502 Sochaczew"}, {"n": "PROGRESSIVE-ENGINEERING Sp. z o.o.", "ul": "ul. Norbertańska 9/17", "mi": "09-402 Płock"}, {"n": "ARMAŃSKI sp. z o.o.", "ul": "ul. Dobrzeńska 65", "mi": "45-920 Opole"}, {"n": "TECH-MONT ENGINEERING sp. z o.o.", "ul": "ul. Toruńska 222", "mi": "87-805 Włocławek"}, {"n": "GRI-Investments sp. z o.o.", "ul": "Al. Jana Pawła II 74 lok. 9", "mi": "09-410 Płock"}, {"n": "Polimex Energetyka sp. z o.o.", "ul": "al. Jana Pawła II 12", "mi": "00-124 Warszawa"}, {"n": "CREOTEC sp. z o.o.", "ul": "Al. Korfantego 55/33", "mi": "40-161 Katowice"}, {"n": "METALTECH sp. z o.o.", "ul": "ul. Spokojna 29", "mi": "05-152 Czosnów"}, {"n": "WAPO TECH sp. z o.o.", "ul": "ul. Łąkowa 4", "mi": "09-454 Bulkowo Kolonia"}, {"n": "INŻYNIERIA RZESZÓW S.A.", "ul": "ul. Podkarpacka 59A", "mi": "35-082 Rzeszów"}, {"n": "RG Inżynieria sp. z o.o.", "ul": "ul. Floriańska 14/70", "mi": "03-707 Warszawa"}, {"n": "Przedsiębiorstwo Budowlano-Melioracyjne „TOLOS” Piotr Walczak i wspólnicy spółka komandytowa", "ul": "ul. Kleszczowska 28", "mi": "44-240 Żory"}, {"n": "Rafał Siemiątkowski „TESLAPLUS”", "ul": "ul. Targowa 3", "mi": "09-400 Płock"}, {"n": "T.T.U. Urbanowicz Zdzisław Sp. z o.o.", "ul": "ul. Siennicka 25", "mi": "80-758 Gdańsk"}, {"n": "LINOSZCZEL sp. z o.o.", "ul": "Trzebienice 100", "mi": "32-075 Gołcza"}, {"n": "KONKRET SP. Z O.O.", "ul": "ul. Kostrogaj 13", "mi": "09-400 Płock"}, {"n": "INVEST BUD sp. z o.o.", "ul": "ul. Żyzna 2", "mi": "09-409 Płock"}, {"n": "Naftoremont - Naftobudowa sp. z o.o.", "ul": "ul. Zglenickiego 46", "mi": "09-411 Płock"}, {"n": "Laboratorium Badań Niszczących „PRÓBMET” Michał Basiewicz", "ul": "ul. Chabrowa 53", "mi": "09-402 Płock"}, {"n": "WOD-BUD Sp. z o.o.", "ul": "ul. Piłsudskiego 12/1", "mi": "23-200 Kraśnik"}, {"n": "Instal Bud Robert Maciej Chyczewski", "ul": "ul. Graniczna 20", "mi": "09-120 Nowe Miasto"}, {"n": "„TAYLOR” Sp. z o.o.", "ul": "ul. Złota 11", "mi": "21-003 Dys"}, {"n": "WPP Technika Sp. z o.o.", "ul": "ul. Chmielna 2 lok. 31", "mi": "00-020 Warszawa"}, {"n": "Alpinet Polska Sp. z o.o.", "ul": "ul. Kostrogaj 6", "mi": "09-400 Płock"}, {"n": "MIDUR-TECH sp. z o.o. sp. k.", "ul": "ul. Zawiszy 36", "mi": "32-593 Żarki"}, {"n": "OSD SPAW-CERT Tomasz Zakrzewski", "ul": "ul. Gen. Franciszka Krajowskiego 5", "mi": "06-500 Mława"}, {"n": "Przedsiębiorstwo Budowlane „MODUŁ” sp. z o.o.", "ul": "Stróżówka 67", "mi": "38-300 Gorlice"}, {"n": "BETA CONSTRUCTION sp. z o.o.", "ul": "ul. M.C.-Skłodowskiej 89", "mi": "87-110 Toruń"}, {"n": "Przedsiębiorstwo Produkcyjno-Handlowe „MELIOREX” sp. z o.o.", "ul": "Szkocja 40", "mi": "16-420 Raczki"}, {"n": "AS Technologie Sp. z o.o. Sp. k.", "ul": "ul. Piastowska 30", "mi": "05-074 Wielgolas Brzeziński"}, {"n": "Meliorant Tadeusz Zając i S.K", "ul": "ul. Poligonowa 32", "mi": "08-400 Garwolin"}, {"n": "Weldicon – Wiaderny Paweł", "ul": "ul. Graniczna 57", "mi": "09-407 Płock"}]; // lista klientów od użytkownika (16.12.2026)
 function bSettings(){ if(!BAD.settings){ BAD.settings = BDEF(); } const d = BDEF(); const s = BAD.settings; if(!s.seedG1){ s.seedG1 = true; s.glowice = s.glowice || []; UT_GLOWICE_BAZA.forEach((g) => { if(!s.glowice.some((x) => x.nr===g.nr)) s.glowice.push(Object.assign({}, g)); }); } if(!s.seedK4){ s.seedK4 = true; s.klienci = s.klienci || []; const nk = (x) => String(x||'').toLowerCase().replace(/[„”"'\s.]/g,''); B_KLIENCI_BAZA.forEach((k) => { if(!s.klienci.some((x) => nk(x.n)===nk(k.n))) s.klienci.push(Object.assign({znak:''}, k)); }); s.klienci.sort((x, y) => String(x.n).replace(/^[„"']+/,'').localeCompare(String(y.n).replace(/^[„"']+/,''), 'pl')); } if(!s.seedHK){ s.seedHK = true; s.klienci = s.klienci || []; if(!s.klienci.some((k) => /hydro-?kan/i.test(k.n||''))){ s.klienci.push({n:'HYDRO-KAN sp. z o.o.', ul:'Szpetal Górny, ul. Wiślana 54', mi:'87-811 Fabianki', znak:'HK/'}); s.klienci.sort((x, y) => x.n.localeCompare(y.n, 'pl')); } } s.sety = s.sety && s.sety.length ? s.sety : d.sety; s.normy = s.normy && s.normy.length ? s.normy : d.normy; s.def = Object.assign({}, d.def, s.def||{}); if(/LBU-106\/18-24/.test(s.def.akred||'')) s.def.akred = bAkred(s.def.akred, '2026-12-30'); if(s.def.oswietlenie==='590') s.def.oswietlenie = '>500'; if(s.def.zakres==='100% powierzchni' || s.def.zakres==='100% spoiny + SWC') s.def.zakres = '100% spoiny od strony lica + SWC'; if(!Array.isArray(s.klienci)) s.klienci = []; return s; }
 async function badCall(action, params){
@@ -2213,7 +2249,7 @@ async function badCall(action, params){
   const data = params.data; // długi adres (JSONP) – Google odrzuca zbyt długie żądania, więc duże dane wysyłamy w częściach
   if(typeof data==='string' && encodeURIComponent(data).length > 4000){
     const key = 'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,8), parts = []; for(let i=0;i<data.length;i+=1200) parts.push(data.slice(i, i+1200));
-    for(let i=0;i<parts.length;i++){ let r = null; try{ r = await scriptCall('badchunk', {pwd:params.pwd, key, i, part:parts[i]}); }catch(e){ if(e.badpwd) throw e; r = null; } if(!r || r.stored!==true) throw new Error('Sprawozdanie jest duże i wymaga najnowszego skryptu – wklej najnowszy Code.gs i wdróż Nową wersję.'); }
+    for(let i=0;i<parts.length;i++){ let r = null; for(let tr=0; tr<8 && !(r && r.stored===true); tr++){ if(tr) await new Promise((ok) => setTimeout(ok, 2500)); try{ r = await scriptCall('badchunk', {pwd:params.pwd, key, i, part:parts[i]}); }catch(e){ if(e.badpwd) throw e; r = null; } } if(!r || r.stored!==true) throw new Error('Sprawozdanie jest duże i wymaga najnowszego skryptu – wklej najnowszy Code.gs i wdróż Nową wersję.'); }
     delete params.data; params.dkey = key; params.dn = parts.length;
   }
   return scriptCall(action, params);
@@ -2335,7 +2371,7 @@ function drawBSet(){
   if(BAD.tab==='glut') return drawBGlowice();
   if(BAD.tab==='setut') return drawBSetGen('UT');
   if(BAD.tab==='setrt') return drawBSetGen('RT');
-  const s = bSettings(), host = $('bsethost'); host.replaceChildren();
+  const s = bSettings(), host = $('bsethost'); host.replaceChildren(); bVarBar('PT', s, host, drawBSet);
   const box = (title, hint) => { const d = document.createElement('div'); d.className = 'setbox'; d.innerHTML = '<h3>'+eh(title)+'</h3>'+(hint ? '<p class="msg" style="margin:0 0 8px">'+eh(hint)+'</p>' : ''); host.appendChild(d); return d; };
   const inp = (val, ph, fn, ta) => { const e = document.createElement(ta ? 'textarea' : 'input'); if(ta) e.rows = 3; e.value = val||''; e.placeholder = ph||''; e.oninput = () => fn(e.value); return e; };
   const radio = (grp, on, fn) => { const r = document.createElement('input'); r.type = 'radio'; r.name = grp; r.checked = !!on; r.title = 'Domyślne'; r.style.width = 'auto'; r.onchange = fn; return r; };
@@ -2378,7 +2414,7 @@ function drawBKlienci(){
   box.appendChild(sv);
 }
 function drawBSetVT(){
-  const s = bSettings(), m = bSettingsVT(), host = $('bsethost'); host.replaceChildren();
+  const s = bSettings(), m = bSettingsVT(), host = $('bsethost'); host.replaceChildren(); bVarBar('VT', m, host, drawBSetVT);
   const box = (title, hint) => { const d = document.createElement('div'); d.className = 'setbox'; d.innerHTML = '<h3>'+eh(title)+'</h3>'+(hint ? '<p class="msg" style="margin:0 0 8px">'+eh(hint)+'</p>' : ''); host.appendChild(d); return d; };
   const inp = (val, ph, fn, ta) => { const e = document.createElement(ta ? 'textarea' : 'input'); if(ta) e.rows = 3; e.value = val||''; e.placeholder = ph||''; e.oninput = () => fn(e.value); return e; };
   const radio = (grp, on, fn) => { const r = document.createElement('input'); r.type = 'radio'; r.name = grp; r.checked = !!on; r.title = 'Domyślne'; r.style.width = 'auto'; r.onchange = fn; return r; };
@@ -2396,7 +2432,7 @@ function drawBSetVT(){
   sv.style.marginTop = '4px'; host.appendChild(sv);
 }
 function drawBSetMT(){
-  const s = bSettings(), m = bSettingsMT(), host = $('bsethost'); host.replaceChildren();
+  const s = bSettings(), m = bSettingsMT(), host = $('bsethost'); host.replaceChildren(); bVarBar('MT', m, host, drawBSetMT);
   const box = (title, hint) => { const d = document.createElement('div'); d.className = 'setbox'; d.innerHTML = '<h3>'+eh(title)+'</h3>'+(hint ? '<p class="msg" style="margin:0 0 8px">'+eh(hint)+'</p>' : ''); host.appendChild(d); return d; };
   const inp = (val, ph, fn, ta) => { const e = document.createElement(ta ? 'textarea' : 'input'); if(ta) e.rows = 3; e.value = val||''; e.placeholder = ph||''; e.oninput = () => fn(e.value); return e; };
   const radio = (grp, on, fn) => { const r = document.createElement('input'); r.type = 'radio'; r.name = grp; r.checked = !!on; r.title = 'Domyślne'; r.style.width = 'auto'; r.onchange = fn; return r; };
@@ -2458,7 +2494,7 @@ function ptPersons(met){ met = met||'PT'; return (typeof PERS!=='undefined' ? PE
 function pickJoints(txt){ const out = []; String(txt||'').split(/[,;\s]+/).filter(Boolean).forEach((t) => { const m = /^(\d+)\s*-\s*(\d+)$/.exec(t); if(m){ for(let i=+m[1]; i<=+m[2] && out.length<400; i++) out.push(String(i)); } else out.push(t); }); return out; }
 function newRow(nr, wym, ocena){ return {nr:String(nr), wym:wym||'-', wada:'-', wad:'', wymiar:'-', ocena:ocena||'-', wynik:'A', lok:'-', uw:''}; }
 function bNewDaneMT(f){
-  const s = bSettingsMT(), d = s.def, z = s.srodki.filter((x) => x.def)[0] || s.srodki[0], n = s.normy.filter((x) => x.def)[0] || s.normy[0];
+  const s = bVarFor('MT', bSettingsMT(), f), d = s.def, z = s.srodki.filter((x) => x.def)[0] || s.srodki[0], n = s.normy.filter((x) => x.def)[0] || s.normy[0];
   const kn = String(f.klient_nazwa || f.klient || '').split('\n')[0], kz = bKlient(kn);
   const dane = {metoda:'MT', klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:B_ZATW[0].osoba, zatw_stan:B_ZATW[0].stan, zatw_upr:bZUpr(B_ZATW[0].osoba, 'MT'),
     nr_zlecenia:f.nr_zlecenia||'', data_zlecenia:f.data_zlecenia||'', obiekt:f.obiekt||'', element:f.element||'', miejsce:f.miejsce||'', kontakt:f.kontakt||'',
@@ -2469,7 +2505,7 @@ function bNewDaneMT(f){
   return dane;
 }
 function bNewDaneVT(f){
-  const s = bSettingsVT(), d = s.def, n = s.normy.filter((x) => x.def)[0] || s.normy[0];
+  const s = bVarFor('VT', bSettingsVT(), f), d = s.def, n = s.normy.filter((x) => x.def)[0] || s.normy[0];
   const kn = String(f.klient_nazwa || f.klient || '').split('\n')[0], kz = bKlient(kn);
   const dane = {metoda:'VT', klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:B_ZATW[0].osoba, zatw_stan:B_ZATW[0].stan, zatw_upr:bZUpr(B_ZATW[0].osoba, 'VT'),
     nr_zlecenia:f.nr_zlecenia||'', data_zlecenia:f.data_zlecenia||'', obiekt:f.obiekt||'', element:f.element||'', miejsce:f.miejsce||'', kontakt:f.kontakt||'',
@@ -2485,7 +2521,7 @@ function bNewDane0(f){
   if(f && f.metoda==='MT') return bNewDaneMT(f);
   if(f && f.metoda==='VT') return bNewDaneVT(f);
   if(f && BGEN[f.metoda]) return bNewDaneGen(f.metoda, f);
-  const s = bSettings(), d = s.def, z = s.sety.filter((x) => x.def)[0] || s.sety[0], n = s.normy.filter((x) => x.def)[0] || s.normy[0];
+  const s = bVarFor('PT', bSettings(), f), d = s.def, z = s.sety.filter((x) => x.def)[0] || s.sety[0], n = s.normy.filter((x) => x.def)[0] || s.normy[0];
   const kn = String(f.klient_nazwa || f.klient || '').split('\n')[0], kz = bKlient(kn), dane = {metoda:'PT', klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:B_ZATW[0].osoba, zatw_stan:B_ZATW[0].stan, zatw_upr:bZUpr(B_ZATW[0].osoba, 'PT'), luksomierz:'', pirometr:'', metoda_spawania:f.metoda_spawania||'', data_wydania:'', nr_zlecenia:f.nr_zlecenia||'', data_zlecenia:f.data_zlecenia||'', obiekt:f.obiekt||'', element:f.element||'', miejsce:f.miejsce||'', kontakt:f.kontakt||'',
     material:f.material||d.material, spoiwo:f.spoiwo||bWps(d.spoiwo), metoda_spawania:f.metoda_spawania||bWps(d.metoda_spawania), stan_pow:d.stan_pow, zakres:d.zakres, obrobka:d.obrobka, zestaw:z.n, penetrant:z.penetrant, wywolywacz:z.wywolywacz, zmywacz:z.zmywacz,
     czas_wnik:d.czas_wnik, czas_wyw:d.czas_wyw, normy:n.t, poziom:f.poziom||d.poziom, sprzet:d.sprzet, temp_o:d.temp, temp_ob:d.temp, faza:d.faza, oswietlenie:d.oswietlenie, data_badania:'', wykonawca:'', wykonawca_upr:'', rows:[]};
@@ -2543,9 +2579,11 @@ function openBadNew(mode){
   const create = async (f, fileId, note, quiet) => { f = Object.assign({metoda:curMet()}, f); const o = await badSave('add', '', {metoda:f.metoda, plik_zlecenia:fileId||'', element:f.element||'', klient:f.klient||'', nr_zlecenia:f.nr_zlecenia||'', obiekt:f.obiekt||'', data_zlecenia:f.data_zlecenia||'', dane:JSON.stringify(bNewDane(f))}); if(quiet) return o.id; dlg.close(); openBadEdit(o.id, note); };
   const row = dlg.querySelector('#bnrow');
   if(manual){
+    const kw = document.createElement('label'); kw.style.cssText = 'display:block;margin:0 0 8px;font-size:13px'; kw.textContent = 'Klient (opcjonalnie – formularz weźmie wariant ustawień domyślnych przypisany do klienta)'; const ksel = document.createElement('select'); ksel.style.cssText = 'display:block;margin-top:4px;max-width:100%'; ksel.add(new Option('– bez klienta (wariant domyślny) –', '')); (bSettings().klienci||[]).forEach((k, i) => { if(k.n) ksel.add(new Option(k.n, i)); }); kw.appendChild(ksel); row.appendChild(kw);
     const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Utwórz pusty formularz'; row.appendChild(b);
     b.onclick = async () => { const ms = chosen(); if(!ms.length) return say('Zaznacz co najmniej jedną metodę.', true); b.disabled = true;
-      try{ const ids = []; for(const m of ms){ BAD.forceMet = m; ids.push(await create({}, '', '', true)); } BAD.forceMet = ''; bTab(ms[0].toLowerCase()); dlg.close();
+      const kk = ksel.value!=='' ? bSettings().klienci[+ksel.value] : null, fk = kk ? {klient_nazwa:kk.n, klient_ulica:kk.ul||'', klient_miasto:kk.mi||'', klient:[kk.n, kk.ul, kk.mi].filter(Boolean).join('\n')} : {};
+      try{ const ids = []; for(const m of ms){ BAD.forceMet = m; ids.push(await create(Object.assign({}, fk), '', '', true)); } BAD.forceMet = ''; bTab(ms[0].toLowerCase()); dlg.close();
         if(ids.length===1) openBadEdit(ids[0], ''); else setMsg('Utworzono puste szkice sprawozdań: '+ids.length+' ('+ms.join(', ')+'). Otwórz je z odpowiednich zakładek metod.', false);
       }catch(e){ say(e.message, true); b.disabled = false; } finally { BAD.forceMet = ''; } };
   } else {
@@ -2931,7 +2969,7 @@ const bRtSort = (list, dd) => list.map((x) => ({x, A:bRtAct(x, dd)})).sort((p, q
 const bRtSrcCur = (keep) => bRtSrcAll().filter((x) => !x.do || (keep && String(x.nr)===String(keep)));
 function bSettingsGen(m){ const s = bSettings(), G = BGEN[m], k = m.toLowerCase(); const o = s[k] = s[k] || {}; o.normy = o.normy && o.normy.length ? o.normy : [{n:'Standard', t:G.normy, def:true}]; o.def = Object.assign({}, G.def, o.def||{}); if(m==='RT'){ if(!o.src || !o.src.length) o.src = RT_SRC0(); } (o.normy||[]).forEach((z) => { if(z && typeof z.t==='string') z.t = z.t.replace(/PB\/RT\/5 z dn\. 18\.11\.2022( r\.)?/g, 'PB/RT/5 z dn. 12.10.2026r.'); }); return o; }
 function bNewDaneGen(m, f){
-  const G = BGEN[m], s = bSettingsGen(m), d = s.def, n = s.normy.filter((x) => x.def)[0] || s.normy[0];
+  const G = BGEN[m], s = bVarFor(m, bSettingsGen(m), f), d = s.def, n = s.normy.filter((x) => x.def)[0] || s.normy[0];
   const kn = String(f.klient_nazwa || f.klient || '').split('\n')[0], kz = bKlient(kn);
   const dane = {metoda:m, klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:B_ZATW[0].osoba, zatw_stan:B_ZATW[0].stan, zatw_upr:bZUpr(B_ZATW[0].osoba, m),
     nr_zlecenia:f.nr_zlecenia||'', data_zlecenia:f.data_zlecenia||'', obiekt:f.obiekt||'', element:f.element||'', miejsce:f.miejsce||'', kontakt:f.kontakt||'', normy:n.t, temp_o:d.temp, temp_ob:d.temp, pirometr:'',
@@ -2948,7 +2986,7 @@ function bNewDaneGen(m, f){
   return dane;
 }
 function drawBSetGen(m){
-  const G = BGEN[m], s = bSettings(), o = bSettingsGen(m), host = $('bsethost'); host.replaceChildren();
+  const G = BGEN[m], s = bSettings(), o = bSettingsGen(m), host = $('bsethost'); host.replaceChildren(); bVarBar(m, o, host, () => drawBSetGen(m));
   const box = (title, hint) => { const d = document.createElement('div'); d.className = 'setbox'; d.innerHTML = '<h3>'+eh(title)+'</h3>'+(hint ? '<p class="msg" style="margin:0 0 8px">'+eh(hint)+'</p>' : ''); host.appendChild(d); return d; };
   const inp = (val, ph, fn, ta) => { const e = document.createElement(ta ? 'textarea' : 'input'); if(ta) e.rows = 3; e.value = val||''; e.placeholder = ph||''; e.oninput = () => fn(e.value); return e; };
   const radio = (on, fn) => { const r = document.createElement('input'); r.type = 'radio'; r.name = 'gn'+m; r.checked = !!on; r.title = 'Domyślne'; r.style.width = 'auto'; r.onchange = fn; return r; };
