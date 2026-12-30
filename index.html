@@ -368,7 +368,7 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
 <dialog id="usrdlg">
   <div class="usrhd"><h3>Użytkownicy</h3><button type="button" id="usrx">Zamknij</button></div>
   <p class="usrnote">Dostęp „pełny” – wszystkie zakładki (dane kadrowe nadal z osobnym hasłem). „Badania” – tylko zakładka Badania. „Administrator” – wszystko i zarządzanie kontami. „Klient” – tylko panel z zatwierdzonymi sprawozdaniami swojej firmy (PDF); w polu Imię wpisz login, nazwisko zostaw puste, firmę wybierz z listy (nazwa dokładnie jak w rejestrze). Wg PO/21 wyniki przekazuje się elektronicznie na wyraźne żądanie klienta – zachowaj jego prośbę.</p>
-  <div class="usrtab"><table><thead><tr><th>Imię i nazwisko</th><th>Dostęp</th><th>Zatwierdza<br>sprawozdania</th><th>Aktywne</th><th>Hasło zmieniono</th><th></th></tr></thead><tbody id="usrbody"></tbody></table></div>
+  <div class="usrtab"><table><thead><tr><th>Imię i nazwisko</th><th>Dostęp</th><th>Zatwierdza<br>sprawozdania</th><th>Podpis</th><th>Aktywne</th><th>Hasło zmieniono</th><th></th></tr></thead><tbody id="usrbody"></tbody></table></div>
   <form id="usradd"><b>Nowe konto</b>
     <div class="usrrow"><input id="uai" placeholder="Imię" required><input id="uan" placeholder="Nazwisko" required>
     <select id="uad"><option value="badania">tylko Badania</option><option value="pelny">pełny</option><option value="admin">administrator</option><option value="klient">klient (panel sprawozdań)</option></select><input id="uak" list="uakl" placeholder="Firma klienta – nazwa jak w rejestrze sprawozdań" hidden><datalist id="uakl"></datalist>
@@ -2893,11 +2893,15 @@ function drawBSetGen(m){
   const sv = add('Zapisz ustawienia', async () => { const mm = $('bsetmsg'); mm.textContent = 'Zapisuję…'; mm.className = 'msg'; try{ const r = await badCall('badsettings', {data:JSON.stringify(s)}); if(!r.saved) throw new Error('Skrypt nie potwierdził zapisu.'); mm.textContent = 'Ustawienia zapisane.'; }catch(e){ mm.textContent = e.message; mm.className = 'msg err'; } });
   sv.style.marginTop = '4px'; host.appendChild(sv);
 }
+let BSIG = {}; // podpisy do bieżącego wydruku (z serwera, tylko osób, które same wykonały / zatwierdziły sprawozdanie)
+async function bSigLoad(rec){ BSIG = {}; if(!rec || !rec.id || !SCRIPT_URL) return; try{ const o = await badCall('badsig', {id:rec.id}); BSIG = (o && o.sig) || {}; }catch(e){ BSIG = {}; } }
+function bSigName(a, b){ const f = (x) => String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').split(/[^a-z0-9-]+/).filter(Boolean); const w = f(b), s = f(a); return s.length>=2 && s.every((x) => w.includes(x)); }
+function bSigImg(rola, name, css){ const s = BSIG[rola]; if(!s || !s.img || !bSigName(s.kto, name)) return ''; return '<img src="'+s.img+'" alt="" style="position:absolute;'+css+';height:13mm;max-width:40mm;object-fit:contain;pointer-events:none">'; }
 function bRtFoot(d, def){
   const l = (pl, en, w) => '<div class="l" style="width:'+w+'mm">'+pl+'<i>'+en+'</i></div>';
-  return '<table><colgroup><col style="width:38%"><col style="width:34%"><col style="width:28%"></colgroup><tr style="height:23mm"><td><div style="display:flex;gap:3mm">'+l('Zatwierdził:','Approved by:',16)+'<div style="font:bold 9pt Arial;padding-top:1mm;flex:1;text-align:center">'+eh(d.zatw ? d.zatw_stan : def.kierownik_stan)+'</div></div><div style="display:flex;gap:3mm;margin-top:8mm">'+l('Podpis:','Signature:',16)+'<div style="font:bold 8.6pt Arial;flex:1;text-align:center">'+eh(d.zatw || def.kierownik)+'<br>'+eh(d.zatw ? d.zatw_upr : def.kierownik_upr)+'</div></div></td>'
-   + '<td style="position:relative;vertical-align:top"><div style="position:absolute;left:1mm;top:1mm">'+l('Badania oceniał:','Evaluation',22)+'</div><div style="position:absolute;left:1mm;bottom:1mm">'+l('Podpis:','Signature:',16)+'</div><div style="position:absolute;left:0;right:0;top:4.2mm;text-align:center;font:bold 9pt Arial">'+eh(d.ocen||'')+'</div><div style="position:absolute;left:0;right:0;bottom:6.8mm;text-align:center;font:bold 8.6pt Arial">'+eh(d.ocen_upr||'')+'</div></td>'
-   + '<td style="position:relative;vertical-align:top"><div style="position:absolute;left:1mm;top:1mm">'+l('Badania wykonał:','Examined by:',26)+'</div><div style="position:absolute;left:1mm;bottom:1mm">'+l('Podpis:','Signature:',16)+'</div><div style="position:absolute;left:0;right:0;top:8mm;text-align:center;font:bold 9pt Arial;line-height:1.35">'+eh(d.wykonawca||'')+(d.wykonawca_upr ? '<br><span style="font-size:8.6pt">'+eh(d.wykonawca_upr)+'</span>' : '')+(d.wykonawca2 ? '<br>'+eh(d.wykonawca2) : '')+'</div></td></tr></table>';
+  return '<table><colgroup><col style="width:38%"><col style="width:34%"><col style="width:28%"></colgroup><tr style="height:23mm"><td style="position:relative">'+bSigImg('zat', d.zatw || def.kierownik, 'left:22mm;top:3mm')+'<div style="display:flex;gap:3mm">'+l('Zatwierdził:','Approved by:',16)+'<div style="font:bold 9pt Arial;padding-top:1mm;flex:1;text-align:center">'+eh(d.zatw ? d.zatw_stan : def.kierownik_stan)+'</div></div><div style="display:flex;gap:3mm;margin-top:8mm">'+l('Podpis:','Signature:',16)+'<div style="font:bold 8.6pt Arial;flex:1;text-align:center">'+eh(d.zatw || def.kierownik)+'<br>'+eh(d.zatw ? d.zatw_upr : def.kierownik_upr)+'</div></div></td>'
+   + '<td style="position:relative;vertical-align:top">'+bSigImg('ocen', d.ocen, 'left:18mm;top:7mm')+'<div style="position:absolute;left:1mm;top:1mm">'+l('Badania oceniał:','Evaluation',22)+'</div><div style="position:absolute;left:1mm;bottom:1mm">'+l('Podpis:','Signature:',16)+'</div><div style="position:absolute;left:0;right:0;top:4.2mm;text-align:center;font:bold 9pt Arial">'+eh(d.ocen||'')+'</div><div style="position:absolute;left:0;right:0;bottom:6.8mm;text-align:center;font:bold 8.6pt Arial">'+eh(d.ocen_upr||'')+'</div></td>'
+   + '<td style="position:relative;vertical-align:top">'+bSigImg('wyk', d.wykonawca, 'right:2mm;bottom:1mm')+'<div style="position:absolute;left:1mm;top:1mm">'+l('Badania wykonał:','Examined by:',26)+'</div><div style="position:absolute;left:1mm;bottom:1mm">'+l('Podpis:','Signature:',16)+'</div><div style="position:absolute;left:0;right:0;top:8mm;text-align:center;font:bold 9pt Arial;line-height:1.35">'+eh(d.wykonawca||'')+(d.wykonawca_upr ? '<br><span style="font-size:8.6pt">'+eh(d.wykonawca_upr)+'</span>' : '')+(d.wykonawca2 ? '<br>'+eh(d.wykonawca2) : '')+'</div></td></tr></table>';
 }
 function bUtFig(d){
   const on = (s) => new Set(String(s||'').split(/[,;\s]+/).map((x) => parseInt(x,10)).filter((x) => x>0)), W = on(d.poz_wzd), P = on(d.poz_pop);
@@ -3068,7 +3072,8 @@ function openBadEdit(id, note){
   }
   { const xh = document.createElement('div'); xh.style.cssText = 'grid-column:1/-1;font-weight:600;margin-top:6px'; xh.textContent = 'Dane wymagane normą i procedurą badawczą'; $d('#bdg2').appendChild(xh);
     bExtraList(MET).forEach(([k, pl, en, ph]) => { if((d[k]==null || d[k]==='') && !ok && bExDef(MET, k)!=null) d[k] = bExDef(MET, k); if(MET==='PT' && k==='faza') return; if(k==='faza' && $d('#bdg2 [data-k=faza], #bdg3 [data-k=faza]')) return; const e = mkInp($d('#bdg2'), k, pl.replace(/:$/,''), 't'); if(ph) e.placeholder = ph; if(k==='iqi_wym'){ e.readOnly = true; e.title = 'Wpisuje się sam z parametrów: klasa badania, technika i wymiary spoin (PN-EN ISO 17636-1 zał. B, bez odstępstw)'; e.style.background = 'var(--bg2,#f3f4f6)'; } if(k==='data_przyj') e.title = 'Data przyjęcia obiektu do badań (PO/21). Przy badaniu u klienta wpisz „nie dotyczy – badanie u klienta”.'; });
-    const ul = document.createElement('label'); ul.style.cssText = 'grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-direction:row'; const ub = document.createElement('input'); ub.type = 'checkbox'; ub.checked = !!d.poza_udt; ub.disabled = ok; ub.onchange = () => { d.poza_udt = ub.checked; warn(); }; ul.append(ub, ' Badanie poza zakresem uznania UDT – wydruk bez znaku UDT i bez powołania na świadectwo uznania'); $d('#bdg2').appendChild(ul); }
+    const ul = document.createElement('label'); ul.style.cssText = 'grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-direction:row'; const ub = document.createElement('input'); ub.type = 'checkbox'; ub.checked = !!d.poza_udt; ub.disabled = ok; ub.onchange = () => { d.poza_udt = ub.checked; warn(); }; ul.append(ub, ' Badanie poza zakresem uznania UDT – wydruk bez znaku UDT i bez powołania na świadectwo uznania'); $d('#bdg2').appendChild(ul);
+    const tl = document.createElement('label'); tl.style.cssText = ul.style.cssText; const tb = document.createElement('input'); tb.type = 'checkbox'; tb.checked = !!d.test; tb.disabled = ok; tb.onchange = () => { d.test = tb.checked; }; tl.append(tb, ' Sprawozdanie testowe – numer TEST (nie zajmuje numeru z rejestru), napis „NIEWAŻNE”, niewidoczne dla klientów'); $d('#bdg2').appendChild(tl); }
   const wu = $d('#bdwu'); wu.value = d.wykonawca_upr||''; wu.disabled = ok; wu.oninput = () => d.wykonawca_upr = wu.value;
   wk.onchange = () => { d.wykonawca = wk.value; const p = pers.filter((x) => x.osoba===wk.value)[0]; if(p){ d.wykonawca_upr = p.upr; wu.value = p.upr; } warn(); };
   function rtAuto(){
@@ -3260,10 +3265,11 @@ function bRpPages(rec, d, cut){
         h += '<tr class="rr"><td>'+(start+k+1)+'</td>'+GEN.ck.map((c) => { let v = r[c]==null ? '' : String(r[c]); if((c==='nr' || c==='wym') && same) v = '"'; if(c==='wad' && !v.trim()) v = '-'; return '<td'+(c==='nr' ? ' class="b"' : '')+'>'+eh(v)+'</td>'; }).join('')+'</tr>'; continue; } h += '<tr class="rr"><td>'+(start+k+1)+'</td><td class="b">'+eh(r.nr)+'</td><td>'+eh(r.wym)+'</td><td>'+eh(r.wada)+'</td><td>'+eh(r.wymiar)+'</td><td>'+eh(r.ocena)+'</td><td>'+eh(r.wynik)+'</td><td>'+eh(r.lok)+'</td><td>'+eh(r.uw)+'</td></tr>';
     }
     h += '</tbody></table>';
-    { if(GEN && GEN.eval) h += bRtFoot(d, def); else h += '<table><colgroup><col style="width:52%"><col style="width:48%"></colgroup><tr style="height:23mm"><td><div style="display:flex;gap:4mm"><div class="l" style="width:16mm">Zatwierdził:<i>Approved by:</i></div><div style="font:bold 9pt Arial;padding-top:1mm;flex:1;text-align:center">'+eh(d.zatw ? d.zatw_stan : def.kierownik_stan)+'</div></div><div style="display:flex;gap:4mm;margin-top:8mm"><div class="l" style="width:16mm">Podpis:<i>Signature:</i></div><div style="font:bold 8.6pt Arial;flex:1;text-align:center">'+eh(d.zatw || def.kierownik)+'<br>'+eh(d.zatw ? d.zatw_upr : def.kierownik_upr)+'</div></div></td>'
-      + '<td><div style="display:flex;gap:3mm"><div class="l" style="width:25mm">Badania wykonał:<i>Examined by:</i><br>Podpis:<i>Signature:</i></div><div style="font:bold 9pt Arial;padding-top:1mm;text-align:center;flex:1">'+eh(d.wykonawca)+'</div></div><div style="display:flex;gap:3mm;margin-top:4mm"><div class="l" style="width:25mm">Nr uprawnienia:<i>Certification no:</i></div><div style="font:bold 8.6pt Arial;flex:1;text-align:center">'+eh(d.wykonawca_upr)+'</div></div></td></tr></table>';
+    { if(GEN && GEN.eval) h += bRtFoot(d, def); else h += '<table><colgroup><col style="width:52%"><col style="width:48%"></colgroup><tr style="height:23mm"><td style="position:relative">'+bSigImg('zat', d.zatw || def.kierownik, 'left:24mm;top:3mm')+'<div style="display:flex;gap:4mm"><div class="l" style="width:16mm">Zatwierdził:<i>Approved by:</i></div><div style="font:bold 9pt Arial;padding-top:1mm;flex:1;text-align:center">'+eh(d.zatw ? d.zatw_stan : def.kierownik_stan)+'</div></div><div style="display:flex;gap:4mm;margin-top:8mm"><div class="l" style="width:16mm">Podpis:<i>Signature:</i></div><div style="font:bold 8.6pt Arial;flex:1;text-align:center">'+eh(d.zatw || def.kierownik)+'<br>'+eh(d.zatw ? d.zatw_upr : def.kierownik_upr)+'</div></div></td>'
+      + '<td style="position:relative">'+bSigImg('wyk', d.wykonawca, 'right:3mm;top:4mm')+'<div style="display:flex;gap:3mm"><div class="l" style="width:25mm">Badania wykonał:<i>Examined by:</i><br>Podpis:<i>Signature:</i></div><div style="font:bold 9pt Arial;padding-top:1mm;text-align:center;flex:1">'+eh(d.wykonawca)+'</div></div><div style="display:flex;gap:3mm;margin-top:4mm"><div class="l" style="width:25mm">Nr uprawnienia:<i>Certification no:</i></div><div style="font:bold 8.6pt Arial;flex:1;text-align:center">'+eh(d.wykonawca_upr)+'</div></div></td></tr></table>';
     h += '<div class="foot"><div><b>UWAGI</b> (REMARKS):<br>1. Wyniki badań odnoszą się wyłącznie do zbadanych obiektów. (The results relate only to the items examined.)<br>2. Bez zgody Laboratorium sprawozdanie nie może być powielane inaczej, jak tylko w całości. (Without the approval of the Laboratory the report shall not be reproduced except in full.)<br>&nbsp;&nbsp;&nbsp;Copyright: Workshop Laboratory by SPAWTEST sp. z o.o.<br>3. Sprawozdanie wydawane jest w dwóch jednakowych egzemplarzach (1 × Laboratorium; 1 × klient). (Issued in two identical copies: 1 × Laboratory, 1 × customer.)<br>4. Stwierdzenie zgodności (A/NA) podano z zastosowaniem zasady prostej akceptacji wg ILAC-G8:09/2019, bez pasma ochronnego. (Statement of conformity (A/NA) given using the simple acceptance decision rule acc. to ILAC-G8:09/2019, without a guard band.)<br>5. * Informacje dostarczone przez klienta. (* Information provided by the customer.)</div><div><b>LEGENDA</b> (Legend):<br>'+(GEN ? GEN.legend : '¹ A – Zaakceptowany (acceptable)<br>&nbsp;&nbsp;&nbsp;NA – Nieakceptowalny (Not acceptable)')+(VT||GEN ? '' : '<br>² ')+(VT||GEN ? '' : MT ? 'L-liniowa (linear indication); nL-nieliniowa (non-linear indication)' : 'L-liniowa (linear); nL-nieliniowa (non-linear)<br>³ BG-bardzo gładka (very smooth); G-gładka (smooth); Z-zwykła (ordinary)')+'</div></div>'; }
-    pg.innerHTML = h; return pg;
+    if(d.test) h += '<div style="position:absolute;left:0;right:0;top:40%;text-align:center;transform:rotate(-30deg);font:bold 34pt Arial;color:rgba(200,0,0,.28);pointer-events:none;z-index:5">SPRAWOZDANIE TESTOWE<br>NIEWAŻNE</div>';
+    pg.innerHTML = h; if(d.test) pg.style.position = 'relative'; return pg;
   });
   return pages;
 }
@@ -3282,7 +3288,8 @@ function bRpCut(rec, d){
     return 16;
   } finally { t.remove(); }
 }
-function bPrint(rec, d, dlg){
+async function bPrint(rec, d, dlg){
+  await bSigLoad(rec);
   const host = $('pages'); host.replaceChildren(); bRpPages(rec, d, bRpCut(rec, d)).forEach((p) => host.appendChild(p));
   setPageSize('portrait');
   const imgs = Array.from(host.querySelectorAll('img'));
@@ -3295,6 +3302,7 @@ function bPrint(rec, d, dlg){
 }
 /* PDF: strony sprawozdania → obrazy → PDF → zapis na Dysku w folderze sprawozdań klienta */
 async function bPdfBlob(rec, d){
+  await bSigLoad(rec);
   const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-99999px;top:0;width:210mm'; document.body.appendChild(host);
   try{
     bRpPages(rec, d, bRpCut(rec, d)).forEach((p) => host.appendChild(p));
@@ -5214,6 +5222,8 @@ function usrDraw(list){
     Object.keys(DOST_TXT).forEach((k) => { const op = document.createElement('option'); op.value = k; op.textContent = DOST_TXT[k]; if(u.dostep===k) op.selected = true; sel.appendChild(op); });
     sel.onchange = () => usrOp({op:'dostep', dostep:sel.value}, u); td.appendChild(sel); tr.appendChild(td);
     const tzt = document.createElement('td'); if(u.dostep!=='klient'){ const cz = document.createElement('input'); cz.type = 'checkbox'; cz.checked = !!u.zat; cz.title = 'Może zatwierdzać, korygować i usuwać zatwierdzone sprawozdania'; cz.onchange = () => usrOp({op:'zat', zat: cz.checked ? '1' : '0'}, u); tzt.appendChild(cz); } tr.appendChild(tzt);
+    const tpd = document.createElement('td'); if(u.dostep!=='klient'){ const bs = document.createElement('button'); bs.type = 'button'; bs.className = 'kb'; bs.textContent = u.podpis ? '✓ Zmień' : 'Wgraj'; bs.title = 'Skan podpisu (PNG/JPG). Podpis trafia na sprawozdanie tylko wtedy, gdy ta osoba sama je wykona lub zatwierdzi na swoim koncie.'; bs.onclick = () => usrSigPick(u); tpd.appendChild(bs);
+      if(u.podpis){ const bx = document.createElement('button'); bx.type = 'button'; bx.className = 'kb'; bx.textContent = '✕'; bx.title = 'Usuń podpis'; bx.onclick = () => { if(confirm('Usunąć podpis: '+u.imie+' '+u.nazwisko+'?')) usrOp({op:'podpisdel'}, u); }; tpd.appendChild(bx); } } tr.appendChild(tpd);
     const ta = document.createElement('td'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!u.aktywny;
     cb.onchange = () => usrOp({op:'aktywny', aktywny: cb.checked ? '1' : '0'}, u); ta.appendChild(cb); tr.appendChild(ta);
     const tz = document.createElement('td'); tz.textContent = u.haslo ? (u.zmieniono||'') : 'brak hasła'; tr.appendChild(tz);
@@ -5224,6 +5234,26 @@ function usrDraw(list){
     bd.onclick = () => { if(confirm('Usunąć konto: '+u.imie+' '+u.nazwisko+'?')) usrOp({op:'del'}, u); };
     tc.appendChild(bp); tc.appendChild(bd); tr.appendChild(tc); tb.appendChild(tr);
   });
+}
+// skan podpisu → PNG z przezroczystym tłem (jasne tło usuwane), przycięty i zmniejszony
+function usrSigPick(u){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png,image/jpeg';
+  inp.onchange = async () => { const f = inp.files[0]; if(!f) return; usrSay('Przygotowuję podpis…');
+    try{
+      const im = new Image(); im.src = URL.createObjectURL(f); await im.decode();
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      const D = x.getImageData(0, 0, c.width, c.height), a = D.data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+      for(let i=0;i<a.length;i+=4){ const L = (a[i]+a[i+1]+a[i+2])/3, al = a[i+3]*Math.max(0, Math.min(1, (215-L)/90)); a[i+3] = al; if(al>60){ const p = i/4, px = p % c.width, py = (p-px)/c.width; if(px<x0) x0 = px; if(px>x1) x1 = px; if(py<y0) y0 = py; if(py>y1) y1 = py; } }
+      if(x1<0) throw new Error('Na obrazie nie widać podpisu.');
+      x.putImageData(D, 0, 0); const pad = 6; x0 = Math.max(0, x0-pad); y0 = Math.max(0, y0-pad); x1 = Math.min(c.width-1, x1+pad); y1 = Math.min(c.height-1, y1+pad);
+      const H = Math.min(160, y1-y0+1), W = Math.round((x1-x0+1)*H/(y1-y0+1)), o = document.createElement('canvas'); o.width = W; o.height = H; o.getContext('2d').drawImage(c, x0, y0, x1-x0+1, y1-y0+1, 0, 0, W, H);
+      const b64 = o.toDataURL('image/png').split(',')[1];
+      if(!confirm('Zapisać ten podpis dla: '+u.imie+' '+u.nazwisko+'? Pojawi się na sprawozdaniach tylko wtedy, gdy ta osoba sama je wykona lub zatwierdzi na swoim koncie.')) { usrSay(''); return; }
+      usrSay('Zapisuję podpis…');
+      const r = await badCall('usersave', {op:'podpis', row:u.row, imie:u.imie, nazwisko:u.nazwisko, data:b64}); usrDraw(r.users); usrSay('Podpis zapisany.');
+    }catch(e){ usrSay(e.message, true); }
+  };
+  inp.click();
 }
 function usrSay(t, err){ $('usrmsg').textContent = t||''; $('usrmsg').className = 'msg' + (err ? ' err' : ''); }
 async function usrOp(params, u){
