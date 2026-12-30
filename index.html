@@ -2225,8 +2225,8 @@ function drawBad(){
     if(!man && r.status!=='Zatwierdzone' && r.numer){ const sp = document.createElement('span'); sp.className = 'msg'; sp.style.cssText = 'display:block;font-size:11px;margin-top:2px'; sp.textContent = 'korekta '+(bDane(r).korekta||''); tr.children[1].appendChild(sp); }
     if(man) mk('✎ Edytuj wpis', () => openBadManual(r)); else mk(ok ? 'Otwórz' : '✎ Edytuj', () => openBadEdit(r.id));
     if(ok && !man) mk('✎ Korekta', async () => { if(await bUnlock(r.id)) openBadEdit(r.id); });
-    if(r.plik_zlecenia) mk('Zlecenie', () => openDoc((r.numer||'Zlecenie')+' – '+(r.klient||'').split('\n')[0], [{label:'zlecenie', id:r.plik_zlecenia}], 0));
-    if(r.plik_sprawozdania) mk('PDF', () => openDoc(r.numer||'Sprawozdanie', [{label:'sprawozdanie', id:r.plik_sprawozdania}], 0));
+    if(r.plik_zlecenia) mk('Zlecenie', () => openDoc((r.numer||'Zlecenie')+' – '+(r.klient||'').split('\n')[0], [{label:'zlecenie', id:r.plik_zlecenia, bad:true}], 0));
+    if(r.plik_sprawozdania) mk('PDF', () => openDoc(r.numer||'Sprawozdanie', [{label:'sprawozdanie', id:r.plik_sprawozdania, bad:true}], 0));
     { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = '🗑'; b.title = 'Usuń z rejestru'; b.onclick = () => bDelete(r.id); ta.appendChild(b); }
     tr.appendChild(ta); body.appendChild(tr);
   });
@@ -3152,8 +3152,8 @@ function openBadEdit(id, note){
   });
   if(ok && !bDane(rec).reczny) mk('✎ Korekta', async () => { if(await bUnlock(id)){ dlg.close(); openBadEdit(id); } });
   if(ok) mk(rec.plik_sprawozdania ? 'Wygeneruj PDF ponownie' : 'Wygeneruj PDF i zapisz na Dysku', async () => { busy(true); try{ await bMakePdf(curRec(), say); }catch(e){ say(e.message, true); } busy(false); });
-  if(rec.plik_zlecenia) mk('Zlecenie – podgląd', () => openDoc('Zlecenie – '+(d.klient||'').split('\n')[0], [{label:'zlecenie', id:rec.plik_zlecenia}], 0));
-  if(rec.plik_sprawozdania) mk('Sprawozdanie PDF – podgląd', () => openDoc(rec.numer||'Sprawozdanie', [{label:'sprawozdanie', id:curRec().plik_sprawozdania||rec.plik_sprawozdania}], 0));
+  if(rec.plik_zlecenia) mk('Zlecenie – podgląd', () => openDoc('Zlecenie – '+(d.klient||'').split('\n')[0], [{label:'zlecenie', id:rec.plik_zlecenia, bad:true}], 0));
+  if(rec.plik_sprawozdania) mk('Sprawozdanie PDF – podgląd', () => openDoc(rec.numer||'Sprawozdanie', [{label:'sprawozdanie', id:curRec().plik_sprawozdania||rec.plik_sprawozdania, bad:true}], 0));
   mk(ok || KOR ? 'Usuń sprawozdanie' : 'Usuń projekt', async () => { busy(true); if(await bDelete(id)) dlg.close(); else busy(false); });
   mk('Zamknij', () => dlg.close());
   dlg.addEventListener('close', () => dlg.remove()); dlg.showModal();
@@ -3347,7 +3347,7 @@ function drawZl(){
     const ta = document.createElement('td'); ta.style.whiteSpace = 'nowrap';
     const mk = (t, fn, ti) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = t; if(ti) b.title = ti; b.onclick = fn; ta.appendChild(b); ta.appendChild(document.createTextNode(' ')); };
     mk('✎ Otwórz', () => openZl(z.id));
-    if(z.plik_zlecenia) mk('Zlecenie', () => openDoc((z.nr_zlecenia||'Zlecenie')+' – '+(z.klient||''), [{label:'zlecenie', id:z.plik_zlecenia}], 0));
+    if(z.plik_zlecenia) mk('Zlecenie', () => openDoc((z.nr_zlecenia||'Zlecenie')+' – '+(z.klient||''), [{label:'zlecenie', id:z.plik_zlecenia, bad:true}], 0));
     mk('🗑', async () => { if(!confirm('Usunąć zlecenie '+(z.nr_zlecenia||'')+' z rejestru?\n\nUtworzone z niego sprawozdania zostają w rejestrze sprawozdań, plik zlecenia zostaje na Dysku.')) return; try{ await zlSave('delete', z.id); setMsg('Usunięto zlecenie '+(z.nr_zlecenia||'')+'.', false); }catch(e){ setMsg(e.message, true); } }, 'Usuń z rejestru');
     tr.appendChild(ta); body.appendChild(tr);
   });
@@ -3582,7 +3582,7 @@ function openZl(id, note){
     }catch(e){ BAD.forceMet = ''; say(e.message, true); try{ await save(); draw(); }catch(x2){} }
     busy(false);
   });
-  if(z0.plik_zlecenia) mk('Zlecenie – podgląd', () => openDoc('Zlecenie '+(x.h.nr_zlecenia||''), [{label:'zlecenie', id:z0.plik_zlecenia}], 0));
+  if(z0.plik_zlecenia) mk('Zlecenie – podgląd', () => openDoc('Zlecenie '+(x.h.nr_zlecenia||''), [{label:'zlecenie', id:z0.plik_zlecenia, bad:true}], 0));
   { let ot = ''; try{ ot = z0.plik_zlecenia ? localStorage.getItem('ocr-'+z0.plik_zlecenia) || '' : ''; }catch(e){} if(ot) mk('Tekst OCR zlecenia', () => { const w = window.open('', '_blank'); if(w){ w.document.title = 'OCR'; const pre = w.document.createElement('pre'); pre.textContent = ot; w.document.body.appendChild(pre); } }); }
   mk('Zamknij', () => { if(dirty && !confirm('Są niezapisane zmiany. Zamknąć bez zapisu?')) return; dlg.close(); });
   dlg.addEventListener('close', () => dlg.remove()); dlg.showModal();
@@ -4114,6 +4114,18 @@ function openDoc(title, docs, idx){
   const bar = $('prevb'); bar.replaceChildren();
   const set = (i) => {
     $('prevt').textContent = title+(docs[i].label ? ' – '+docs[i].label : '');
+    $('prevd').removeAttribute('download');
+    if(docs[i].bad && SCRIPT_URL){ // sprawozdania i zlecenia: plik wydaje skrypt zalogowanemu w aplikacji – bez konta Google
+      const f = $('prevf'), tok = (f.dataset.tok = String(Math.random())); f.removeAttribute('src'); f.srcdoc = '<p style="font:14px sans-serif;padding:20px">Pobieram plik…</p>';
+      badCall('badfile', {id:docs[i].id}).then((o) => { if(f.dataset.tok!==tok) return; if(!o || !o.b64) throw new Error('Skrypt Google jest w starej wersji – wklej najnowszy Code.gs (2026-12-30e) i wdróż Nową wersję.');
+        const bin = atob(o.b64), u8 = new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) u8[k] = bin.charCodeAt(k);
+        const url = URL.createObjectURL(new Blob([u8], {type:o.mime||'application/octet-stream'})); if(f.dataset.url) URL.revokeObjectURL(f.dataset.url); f.dataset.url = url;
+        $('prevd').href = url; $('prevd').setAttribute('download', o.name||'plik'); $('prevp').href = url; $('prevo').href = driveView(docs[i].id);
+        if(/pdf|image\//.test(o.mime||'')){ f.removeAttribute('srcdoc'); f.src = url; } else f.srcdoc = '<p style="font:14px sans-serif;padding:20px">Tego pliku ('+String(o.name||'').replace(/[<>&]/g,'')+') nie da się pokazać w podglądzie – pobierz go przyciskiem „⬇ Pobierz”.</p>';
+      }).catch((e) => { if(f.dataset.tok===tok) f.srcdoc = '<p style="font:14px sans-serif;padding:20px;color:#b00">'+String(e.message||e).replace(/[<>&]/g,'')+'</p>'; });
+      Array.from(bar.children).forEach((b,j) => b.setAttribute('aria-pressed', String(j===i))); return;
+    }
+    $('prevf').removeAttribute('srcdoc');
     $('prevf').src = 'https://drive.google.com/file/d/'+docs[i].id+'/preview'+(driveAU() ? '?'+driveAU() : '');
     $('prevo').href = driveView(docs[i].id);
     $('prevp').href = driveView(docs[i].id); $('prevd').href = 'https://drive.google.com/uc?export=download&id='+docs[i].id+(driveAU() ? '&'+driveAU() : '');
@@ -4129,7 +4141,7 @@ function openPrev(r, which){
   openDoc(r.osoba+' – '+r.metoda+' '+r.poziom, docs, which==='p' && r.ped_plik ? 1 : 0);
 }
 $('prevx').onclick = () => { $('prevdlg').close(); };
-$('prevdlg').addEventListener('close', () => { $('prevf').src = 'about:blank'; });
+$('prevdlg').addEventListener('close', () => { const f = $('prevf'); f.dataset.tok = ''; f.removeAttribute('srcdoc'); f.src = 'about:blank'; if(f.dataset.url){ URL.revokeObjectURL(f.dataset.url); f.dataset.url = ''; } });
 $('prevdlg').addEventListener('click', (e) => { if(e.target===$('prevdlg')) $('prevdlg').close(); });
 const PXW = {rodzaj:30,szkolenie:18,lp:6,osoba:28,metoda:16,poziom:9,jednostka:36,nr:24,wazny:14,pedtxt:8,ped_nr:26,badanie:20,nastepne:26};
 $('pexp').onclick = () => {
@@ -4278,7 +4290,7 @@ function scriptCall(action, params){
   return new Promise((res, rej) => {
     const cb = '__gs' + Date.now() + '_' + Math.random().toString(36).slice(2,8), sc = document.createElement('script');
     const done = () => { try{ delete window[cb]; }catch(e){ window[cb] = undefined; } sc.remove(); clearTimeout(tm); };
-    const tm = setTimeout(() => { done(); rej(new Error('przekroczono czas oczekiwania na skrypt')); }, action==='sync' ? 330000 : action==='normcheck' ? 150000 : action==='parsefile' ? 120000 : (action==='radread' || action==='badread') ? 90000 : 40000);
+    const tm = setTimeout(() => { done(); rej(new Error('przekroczono czas oczekiwania na skrypt')); }, action==='sync' ? 330000 : action==='normcheck' ? 150000 : action==='parsefile' ? 120000 : (action==='radread' || action==='badread' || action==='badfile') ? 90000 : 40000);
     window[cb] = (o) => { done(); if(o && o.ok) res(o); else { const e = new Error((o && o.error) || 'błąd skryptu'); e.badpwd = !!(o && o.badpwd); e.needpwd = !!(o && o.needpwd); e.needlogin = !!(o && o.needlogin); if(e.needlogin && action!=='whoami' && action!=='login') sesExpired(); rej(e); } };
     sc.onerror = () => { done(); rej(new Error('brak połączenia ze skryptem')); };
     sc.src = SCRIPT_URL + (SCRIPT_URL.indexOf('?')<0 ? '?' : '&') + 'action=' + action + '&callback=' + cb + '&t=' + Date.now() + Object.keys(params).map((k) => '&' + k + '=' + encodeURIComponent(params[k])).join('');
