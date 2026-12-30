@@ -536,7 +536,7 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
     <div hidden><button type="button" id="btabset"></button><button type="button" id="btabsetmt"></button><button type="button" id="btabsetvt"></button><button type="button" id="btabsetut"></button><button type="button" id="btabsetrt"></button></div>
     <p class="msg" id="badmsg" style="margin:0 0 8px">Podaj hasło do badań i kliknij „Zaloguj / odśwież”.</p>
     <div id="bpanpt">
-      <div class="brow"><button type="button" id="bman" title="Dodaj do rejestru sprawozdanie wykonane poza aplikacją (np. wcześniejsze, z Worda) – wpisujesz numer i dane, możesz dołączyć PDF">＋ Dodaj pozycję ręcznie</button><input type="text" id="bq" placeholder="Szukaj (numer, klient, zlecenie, obiekt…)" style="min-width:260px"><select id="bstf"><option value="">Wszystkie statusy</option><option>Do zatwierdzenia</option><option>Zatwierdzone</option></select><span class="msg" id="bcnt"></span></div>
+      <div class="brow"><button type="button" id="bman" title="Dodaj do rejestru sprawozdanie wykonane poza aplikacją (np. wcześniejsze, z Worda) – wpisujesz numer i dane, możesz dołączyć PDF">＋ Dodaj pozycję ręcznie</button><input type="text" id="bq" placeholder="Szukaj (numer, klient, zlecenie, obiekt…)" style="min-width:260px"><select id="bstf"><option value="">Wszystkie statusy</option><option>Do zatwierdzenia</option><option>Zarezerwowany</option><option>Zatwierdzone</option></select><span class="msg" id="bcnt"></span></div>
       <div class="box"><table><thead><tr><th style="cursor:default">Nr sprawozdania</th><th style="cursor:default">Status</th><th style="cursor:default">Data badania</th><th style="cursor:default">Klient</th><th style="cursor:default">Nr zlecenia</th><th style="cursor:default">Obiekt</th><th style="cursor:default">Badany element</th><th style="cursor:default"></th></tr></thead><tbody id="btbody"></tbody></table></div>
       <p class="msg" id="bnone" hidden>Brak sprawozdań. Kliknij „+ Nowe zlecenie (ręcznie)” albo wgraj zlecenie z pliku.</p>
     </div>
@@ -3610,32 +3610,42 @@ function openBadManual(rec){
   dlg = document.createElement('dialog'); dlg.id = 'bmandlg';
   dlg.style.cssText = 'border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);padding:18px;width:min(94vw,560px)';
   const F = [['numer','Nr sprawozdania *','text'],['data_badania','Data badania *','date'],['data_wydania','Data wydania','date'],['klient','Zleceniodawca *','text'],['nr_zlecenia','Nr zlecenia','text'],['data_zlecenia','Data zlecenia','date'],['obiekt','Obiekt','text'],['element','Badany element *','text'],['uwagi','Uwagi','text']];
-  dlg.innerHTML = '<h3 style="margin:0 0 6px">'+(ed ? 'Edycja pozycji dodanej ręcznie' : 'Dodaj pozycję ręcznie')+'</h3><p class="msg" style="margin:0 0 10px">Dla sprawozdań wykonanych poza aplikacją. Numer wpisujesz sam, tak jak jest na sprawozdaniu – pozycja trafia do rejestru od razu jako zatwierdzona. Kolejny numer nadawany przez aplikację w tej metodzie i roku będzie większy od najwyższego numeru w rejestrze. Nowe sprawozdanie do wypełnienia w aplikacji tworzysz przyciskiem „+ Nowe zlecenie (ręcznie)”.</p><div id="bmf" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px"></div><div style="margin-top:10px" id="bmfile"></div><p class="msg" id="bmmsg" style="margin:10px 0 0"></p><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="bmok">Zapisz</button>'+(ed ? '<button type="button" id="bmdel">Usuń pozycję</button>' : '')+'<button type="button" id="bmx">Zamknij</button></div>';
+  dlg.innerHTML = '<h3 style="margin:0 0 6px">'+(ed ? 'Edycja pozycji dodanej ręcznie' : 'Dodaj pozycję ręcznie')+'</h3><p class="msg" style="margin:0 0 10px">Dla sprawozdań wykonanych poza aplikacją (np. w Wordzie). Numer może nadać aplikacja – kolejny z tej samej numeracji co sprawozdania z aplikacji (metoda i rok wydania) – albo wpisujesz numer, który już jest na sprawozdaniu. Numer można zarezerwować przed napisaniem sprawozdania, a dane i plik uzupełnić później („✎ Edytuj wpis”). Bez rezerwacji pozycja trafia do rejestru od razu jako zatwierdzona.</p><div id="bmf" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px"></div><div style="margin-top:10px" id="bmfile"></div><p class="msg" id="bmmsg" style="margin:10px 0 0"></p><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="bmok">Zapisz</button>'+(ed ? '<button type="button" id="bmdel">Usuń pozycję</button>' : '')+'<button type="button" id="bmx">Zamknij</button></div>';
   document.body.appendChild(dlg);
   const msg = dlg.querySelector('#bmmsg'), say = (t, er) => { msg.textContent = t; msg.className = 'msg'+(er ? ' err' : ''); };
   const host = dlg.querySelector('#bmf'), inp = {};
   const ml = document.createElement('label'); ml.style.cssText = 'display:flex;flex-direction:column;gap:3px;font-size:13px'; ml.textContent = 'Metoda badania *'; const ms = document.createElement('select'); B_METS.forEach(([m, l]) => ms.add(new Option(l, m))); ms.value = r.metoda || curMet(); ml.appendChild(ms); host.appendChild(ml);
   F.forEach(([k, l, ty]) => { const lb = document.createElement('label'); lb.style.cssText = 'display:flex;flex-direction:column;gap:3px;font-size:13px'; lb.textContent = l; const i = document.createElement('input'); i.type = ty; i.value = k==='uwagi' ? (d0.uwagi||'') : k==='klient' ? String(r.klient||'').split('\n')[0] : (r[k]||''); if(k==='numer') i.placeholder = 'np. 2026-PT-1640'; lb.appendChild(i); inp[k] = i; host.appendChild(lb); });
   if(!ed) inp.data_wydania.title = 'Puste = data badania';
+  const autoRec = ed && d0.auto===true, nb = document.createElement('div'); nb.style.cssText = 'grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-size:13px';
+  if(!ed) nb.innerHTML = '<label><input type="radio" name="bmnr" value="a" checked> Nadaj kolejny numer z rejestru (zalecane)</label><label><input type="radio" name="bmnr" value="r"> Wpisz numer, który już jest na sprawozdaniu</label>';
+  const rzl = document.createElement('label'), rz = document.createElement('input'); rz.type = 'checkbox'; rz.checked = ed && r.status==='Zarezerwowany'; rzl.append(rz, ' Tylko zarezerwuj numer – sprawozdanie jest jeszcze w przygotowaniu'); nb.appendChild(rzl);
+  host.insertBefore(nb, host.children[1]);
+  const isAuto = () => { const x = dlg.querySelector('input[name=bmnr]:checked'); return !!x && x.value==='a'; };
+  const nextNum = () => { const met = ms.value, rok = (inp.data_wydania.value || new Date().toISOString().slice(0,10)).slice(0,4); let mx = 0; BAD.rows.forEach((x) => { if((x.metoda||'PT')===met && String(x.rok)===rok && (x.status==='Zatwierdzone' || x.numer)){ const n = parseInt(x.nr_kolejny,10); if(n>mx) mx = n; } }); return met+'/'+String(mx+1).padStart(3,'0')+'/'+rok; };
+  const updN = () => { if(autoRec){ inp.numer.disabled = true; ms.disabled = true; return; } const a = isAuto(); inp.numer.disabled = a; if(a){ inp.numer.value = ''; inp.numer.placeholder = 'nadany przy zapisie: '+nextNum(); } else inp.numer.placeholder = 'np. 2026-PT-1640'; };
+  nb.querySelectorAll('input[name=bmnr]').forEach((x) => x.onchange = updN); ms.addEventListener('change', updN); inp.data_wydania.addEventListener('change', updN); updN();
   const fh = dlg.querySelector('#bmfile'), fi = document.createElement('input'), fb = document.createElement('button'), fl = document.createElement('span');
-  fi.type = 'file'; fi.accept = '.pdf,.png,.jpg,.jpeg'; fi.hidden = true; fb.type = 'button'; fb.textContent = r.plik_sprawozdania ? '⬆ Zmień plik sprawozdania (PDF)' : '⬆ Dołącz plik sprawozdania (PDF, opcjonalnie)'; fl.className = 'msg'; fl.style.marginLeft = '8px'; fl.textContent = r.plik_sprawozdania ? 'plik jest dołączony' : '';
+  fi.type = 'file'; fi.accept = '.pdf,.doc,.docx,.png,.jpg,.jpeg'; fi.hidden = true; fb.type = 'button'; fb.textContent = r.plik_sprawozdania ? '⬆ Zmień plik sprawozdania (PDF / Word)' : '⬆ Dołącz plik sprawozdania (PDF / Word, opcjonalnie)'; fl.className = 'msg'; fl.style.marginLeft = '8px'; fl.textContent = r.plik_sprawozdania ? 'plik jest dołączony' : '';
   fb.onclick = () => fi.click(); fi.onchange = () => { fl.textContent = fi.files && fi.files[0] ? fi.files[0].name : ''; }; fh.append(fb, fi, fl);
   dlg.querySelector('#bmx').onclick = () => dlg.close(); dlg.addEventListener('close', () => dlg.remove());
   const ok = dlg.querySelector('#bmok');
-  const fix = (e) => /Nie znaleziono sprawozdania/.test(e.message||'') ? 'Skrypt Google jest w starej wersji – wklej najnowszy Code.gs (wersja 2026-12-16a) i wdróż Nową wersję.' : e.message;
+  const fix = (e) => /Nie znaleziono sprawozdania/.test(e.message||'') ? 'Skrypt Google jest w starej wersji – wklej najnowszy Code.gs (wersja 2026-12-30d) i wdróż Nową wersję.' : e.message;
   ok.onclick = async () => {
-    const v = {metoda:ms.value}; F.forEach(([k]) => { v[k] = inp[k].value.trim(); });
-    const miss = []; if(!v.numer) miss.push('numer sprawozdania'); if(!v.data_badania) miss.push('data badania'); if(!v.klient) miss.push('zleceniodawca'); if(!v.element) miss.push('badany element');
+    const v = {metoda:ms.value}; F.forEach(([k]) => { v[k] = inp[k].value.trim(); }); v.auto = isAuto(); v.rezerwacja = rz.checked; if(autoRec) v.numer = r.numer;
+    const miss = []; if(!v.numer && !v.auto) miss.push('numer sprawozdania'); if(!v.rezerwacja){ if(!v.data_badania) miss.push('data badania'); if(!v.klient) miss.push('zleceniodawca'); if(!v.element) miss.push('badany element'); }
     if(miss.length) return say('Uzupełnij: '+miss.join(', ')+'.', true);
-    const dup = BAD.rows.find((x) => x.id!==r.id && (x.metoda||'PT')===v.metoda && String(x.numer||'').replace(/\s+/g,'').toUpperCase()===v.numer.replace(/\s+/g,'').toUpperCase());
+    const dup = !v.auto && !autoRec && BAD.rows.find((x) => x.id!==r.id && (x.metoda||'PT')===v.metoda && String(x.numer||'').replace(/\s+/g,'').toUpperCase()===v.numer.replace(/\s+/g,'').toUpperCase());
     if(dup) return say('Sprawozdanie '+v.numer+' ('+v.metoda+') jest już w rejestrze.', true);
     ok.disabled = true;
     try{
       const file = fi.files && fi.files[0];
-      if(file){ const up = await uploadDoc('sprawozdania', file, (v.numer.replace(/\//g,'-')+' '+v.klient+' '+v.element).slice(0,120), bpw(), say); v.plik_sprawozdania = up.id; }
-      say('Zapisuję pozycję…'); await badSave('manual', r.id||'', v);
+      say(v.auto ? 'Nadaję numer i zapisuję pozycję…' : 'Zapisuję pozycję…'); const o = await badSave('manual', r.id||'', v);
+      if(v.auto && !o.numer) throw new Error('Skrypt Google jest w starej wersji – wklej najnowszy Code.gs (wersja 2026-12-30d) i wdróż Nową wersję.');
+      const nr = o.numer || v.numer, id = o.id || r.id;
+      if(file){ const fx = (/\.(docx?)$/i.exec(file.name)||[''])[0].toLowerCase(); const up = await uploadDoc('sprawozdania', file, (nr.replace(/\//g,'-')+' '+v.klient+' '+v.element).slice(0,120), bpw(), say, fx); await badSave('attach', id, {plik_sprawozdania:up.id}); }
       dlg.close(); if((ms.value||'PT')!==curMet()) bTab(ms.value.toLowerCase());
-      $('badmsg').textContent = 'Zapisano pozycję '+v.numer+' w rejestrze '+v.metoda+'.'; $('badmsg').className = 'msg';
+      $('badmsg').textContent = (v.rezerwacja ? 'Zarezerwowano numer ' : 'Zapisano pozycję ')+nr+' w rejestrze '+v.metoda+'.'; $('badmsg').className = 'msg';
     }catch(e){ say(fix(e), true); ok.disabled = false; }
   };
   if(ed) dlg.querySelector('#bmdel').onclick = async () => {
