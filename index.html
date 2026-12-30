@@ -3365,9 +3365,9 @@ async function bPdfBlob(rec, d){
     const pdf = new window.jspdf.jsPDF({unit:'mm', format:'a4', orientation:'portrait', compress:true});
     const pgs = Array.from(host.children);
     for(let i=0;i<pgs.length;i++){
-      const cv = await window.html2canvas(pgs[i], {scale:2, backgroundColor:'#ffffff', useCORS:true, logging:false});
+      const cv = await window.html2canvas(pgs[i], {scale:4, backgroundColor:'#ffffff', useCORS:true, logging:false});
       if(i>0) pdf.addPage('a4','portrait');
-      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, 210, 297, undefined, 'FAST'); // skala 4 (~380 dpi): ostrzejszy tekst i cieńsze linie niż przy 2 (uwaga użytkownika 30.12.2026)
     }
     return pdf.output('blob');
   } finally { host.remove(); }
