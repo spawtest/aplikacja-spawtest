@@ -511,7 +511,7 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
   <section class="card">
     <div class="ptabs" id="nztabs"></div>
     <h2>Rejestr norm</h2>
-    <p class="note">Zakres: RT, UT, PT, MT, VT, LT, Ogólna. „Data wydania” to aktualne wydanie normy (ISO/EN), „Wydanie na stanie” – plik z folderu „Normy” wraz z językiem. Status „Nieaktualne” oznacza, że na stanie jest starsze wydanie niż obowiązujące. Kliknij wiersz, aby zobaczyć dokument. Daty wydań sprawdzono na 27.10.2026 (część poprawiona wg PKN 30.12.2026) (ISO, CEN, PKN) – przed zamówieniem normy potwierdź w sklepie PKN.</p>
+    <p class="note">Zakres: RT, UT, PT, MT, VT, LT, Ogólna. „Data wydania” to aktualne wydanie normy (ISO/EN), „Wydanie na stanie” – plik z folderu „Normy” wraz z językiem. Status „Nieaktualne” oznacza, że na stanie jest starsze wydanie niż obowiązujące. Plik normy otwiera przycisk „📄 Otwórz” (podgląd) albo „↗” (Dysk Google w nowej karcie) – działa na koncie Google z dostępem do folderu „Normy”. Daty wydań sprawdzono na 27.10.2026 (część poprawiona wg PKN 30.12.2026) (ISO, CEN, PKN) – przed zamówieniem normy potwierdź w sklepie PKN.</p>
     <div class="bar-tools">
       <input id="nq" type="search" placeholder="Szukaj: numer, nazwa, zakres…" aria-label="Szukaj">
       <button id="nclr" type="button" hidden></button>
@@ -4860,7 +4860,7 @@ function drawNTable(){
     const b = document.createElement('button'); b.type = 'button'; b.textContent = (z||'Wszystkie')+' ('+nrow.filter((r) => !z || r.nr_fabryczny===z).length+')'; b.setAttribute('aria-pressed', String(nview.zakres===z));
     b.onclick = () => { nview.zakres = z; drawNTable(); }; zt.appendChild(b);
   });
-  $('nthead').innerHTML = '<tr>'+NCOLS.map(([c,l]) => '<th data-c="'+c+'"'+(nview.col===c?' aria-sort="'+(nview.dir>0?'ascending':'descending')+'"':'')+'>'+l+'</th>').join('')+(SCRIPT_URL?'<th class="nosort"></th>':'')+'</tr>';
+  $('nthead').innerHTML = '<tr>'+NCOLS.map(([c,l]) => '<th data-c="'+c+'"'+(nview.col===c?' aria-sort="'+(nview.dir>0?'ascending':'descending')+'"':'')+'>'+l+'</th>').join('')+'<th class="nosort">Plik</th>'+(SCRIPT_URL?'<th class="nosort"></th>':'')+'</tr>';
   document.querySelectorAll('#nthead th').forEach((th) => th.onclick = () => {
     if(!th.dataset.c) return;
     if(th.dataset.c==='lp'){ nview.col = null; } else if(nview.col===th.dataset.c) nview.dir = -nview.dir; else { nview.col = th.dataset.c; nview.dir = 1; }
@@ -4870,6 +4870,10 @@ function drawNTable(){
   list.forEach((r) => {
     const tr = document.createElement('tr'); if(r.status==='Brak na stanie') tr.className = 'wyc';
     NCOLS.forEach(([c]) => { const td = document.createElement('td'); td.textContent = r[c]==null ? '' : String(r[c]); if(c==='status') td.className = 'st '+(r.status==='Aktualne'?'st-ok':r.status==='Nieaktualne'?'st-bad':'st-mute'); if(c==='nr_swiadectwa'){ td.title = 'Aktualne oznaczenie: '+r.typ; td.style.fontWeight = '600'; } tr.appendChild(td); });
+    { const td = document.createElement('td'); td.style.whiteSpace = 'nowrap'; if(r.plik){ const docs = [{label:r.poziom||'norma', btn:r.poziom||'Norma', id:r.plik}].concat((r.pliki||[]).map((p) => ({label:p.t, btn:p.t, id:p.id})));
+        const bo = document.createElement('button'); bo.type = 'button'; bo.className = 'kb'; bo.textContent = '📄 Otwórz'+(docs.length>1 ? ' ('+docs.length+')' : ''); bo.title = 'Podgląd normy z Dysku Google (folder „Normy”)'; bo.onclick = (ev) => { ev.stopPropagation(); openDoc(r.nr_swiadectwa, docs, 0); }; td.appendChild(bo);
+        const a = document.createElement('a'); a.className = 'kb'; a.style.cssText = 'margin-left:4px;text-decoration:none'; a.textContent = '↗'; a.title = 'Otwórz w Dysku Google w nowej karcie'; a.target = '_blank'; a.rel = 'noopener'; const ak = (() => { try{ return localStorage.getItem('drive-konto')||''; }catch(e){ return ''; } })(); a.href = 'https://drive.google.com/file/d/'+encodeURIComponent(r.plik)+'/view'+(ak ? '?authuser='+encodeURIComponent(ak) : ''); a.onclick = (ev) => ev.stopPropagation(); td.appendChild(a); }
+      else { td.textContent = '—'; td.title = 'Brak pliku w folderze „Normy” na Dysku'; td.style.color = 'var(--mut,#888)'; } tr.appendChild(td); }
     if(SCRIPT_URL){ const td = document.createElement('td'); const be = document.createElement('button'); be.type = 'button'; be.className = 'kb'; be.textContent = '✎ Edytuj'; be.onclick = (ev) => { ev.stopPropagation(); openEdit('normy', r); }; td.appendChild(be); tr.appendChild(td); }
     if(r.plik){ tr.title = 'Kliknij, aby zobaczyć dokument'; tr.onclick = () => openDoc(r.nr_swiadectwa, [{label:r.poziom||'norma', btn:r.poziom||'Norma', id:r.plik}].concat((r.pliki||[]).map((p) => ({label:p.t, btn:p.t, id:p.id}))), 0); }
     body.appendChild(tr);
