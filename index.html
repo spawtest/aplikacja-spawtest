@@ -1632,20 +1632,26 @@ const regOf = (dz) => dz==='personel' ? PERS : dz==='badania' ? MED : dz==='bhp'
 const idOfReg = (dz, r) => dz==='personel' ? [r.osoba, r.metoda, r.poziom].join('|') : dz==='bhp' ? [r.osoba, r.rodzaj].join('|') : r.osoba;
 const histFor = (dz, r) => { const id = idOfReg(dz, r); return PHIST.filter((h) => h.src===dz && idOfReg(dz, h)===id).sort((a,b) => a.do < b.do ? 1 : a.do > b.do ? -1 : 0); };
 const stampNow = () => { const n = new Date(); return n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate())+' '+pad(n.getHours())+'.'+pad(n.getMinutes())+'.'+pad(n.getSeconds()); };
-async function uploadDoc(dz, file, base, pwd, say, ext){
+async function uploadDoc(dz, file, base, pwd, say, ext, rep){
   if(!SCRIPT_URL) throw new Error('Brak połączenia ze skryptem.');
   if(!pwd) throw new Error('Wpisz hasło do edycji, aby wgrać plik.');
   if(file.size > 15*1024*1024) throw new Error('Plik jest za duży (limit 15 MB).');
-  say('Sprawdzam hasło i wersję skryptu…');
-  let c; try{ c = await scriptCall('checkpwd', {pwd, dzial:dz}); }catch(e){ if(e.badpwd){ try{ localStorage.removeItem(PWK); }catch(x){} } throw e; }
-  if(!c || c.pwdok!==true) throw new Error('Skrypt Google jest w starej wersji – wklej najnowszy Code.gs i wdróż Nową wersję.');
+  let logged = false; try{ logged = !!(SES && SES.tok); }catch(e){}
+  if(!logged){ // zalogowany: hasło sprawdza sesja – bez dodatkowego zapytania
+    say('Sprawdzam hasło i wersję skryptu…');
+    let c; try{ c = await scriptCall('checkpwd', {pwd, dzial:dz}); }catch(e){ if(e.badpwd){ try{ localStorage.removeItem(PWK); }catch(x){} } throw e; }
+    if(!c || c.pwdok!==true) throw new Error('Skrypt Google jest w starej wersji – wklej najnowszy Code.gs i wdróż Nową wersję.');
+  }
   say('Wgrywam plik na Dysk…');
   const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]||''); fr.onerror = () => rej(new Error('Nie udało się odczytać pliku.')); fr.readAsDataURL(file); });
   const name = base+' '+stampNow();
-  await fetch(SCRIPT_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({pwd, tok:sesTok(), dzial:dz, name, b64, ext:ext||''})});
-  for(let i=0;i<30;i++){
-    await new Promise((r) => setTimeout(r, i===0 ? 2500 : 2000));
+  const key = 'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,8), fast = ['zlecenia','sprawozdania','radiol','glowice'].includes(dz);
+  await fetch(SCRIPT_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({pwd, tok:sesTok(), dzial:dz, name, b64, ext:ext||'', key, rep:rep||''})});
+  let quick = fast; // szybkie potwierdzenie z pamięci skryptu (Code.gs od 2026-12-30i), inaczej szukanie pliku na Dysku
+  for(let i=0;i<45;i++){
+    await new Promise((r) => setTimeout(r, quick ? (i===0 ? 800 : 700) : (i===0 ? 2500 : 2000)));
     say('Zapisuję na Dysku… ('+(i+1)+')');
+    if(quick){ let o = null; try{ o = await scriptCall('badupstat', {pwd, key}); }catch(e){ if(e.badpwd || /^(Dozwolone|Plik jest|Nieznany|Sesja)/.test(e.message||'')) throw e; if(i>=2) quick = false; continue; } if(o && o.found===true) return {id:o.id, title:String(o.title||'').replace(/\.(pdf|png|jpe?g|xlsx|txt|docx?)$/i,''), attached:!!o.attached, rows:o.rows}; if(o && o.found===false) continue; quick = false; /* starszy Code.gs */ }
     try{ const o = await scriptCall('findfile', {dzial:dz, name}); if(o.found) return {id:o.id, title:o.title.replace(/\.(pdf|png|jpe?g|xlsx|txt|docx?)$/i,'')}; }catch(e){}
   }
   throw new Error('Nie potwierdzono zapisu pliku na Dysku. Sprawdź rodzaj pliku (PDF, PNG, JPG) i spróbuj ponownie.');
@@ -3325,8 +3331,8 @@ async function bMakePdf(rec, say){
   say('Generuję PDF sprawozdania '+rec.numer+'…'); const blob = await bPdfBlob(rec, d);
   const file = new File([blob], 'sprawozdanie.pdf', {type:'application/pdf'});
   const base = (rec.numer||'sprawozdanie').replace(/\//g,'-')+' '+String(rec.klient||'').split('\n')[0]+' '+(rec.element||'');
-  const r = await uploadDoc('sprawozdania', file, base.slice(0,120), bpw(), say);
-  const o = await badSave('attach', rec.id, {plik_sprawozdania:r.id});
+  const r = await uploadDoc('sprawozdania', file, base.slice(0,120), bpw(), say, '', rec.id);
+  let o; if(r.attached && r.rows){ BAD.rows = r.rows; drawBad(); o = {ok:true, saved:true, rows:r.rows}; } else o = await badSave('attach', rec.id, {plik_sprawozdania:r.id});
   say('Sprawozdanie '+rec.numer+' zapisane na Dysku jako PDF: Sprawozdania / '+String(rec.klient||'').split('\n')[0]+' / '+(rec.nr_zlecenia||'Bez numeru zlecenia')+(o && o.saved ? '' : '')+'.'); return o;
 }
 /* ===== REJESTR ZLECEŃ: zlecenie (nagłówek + złącza) → szkice sprawozdań z zaznaczonych złączy ===== */
@@ -3584,13 +3590,19 @@ function openZl(id, note){
     if(!confirm('Utworzyć szkice sprawozdań?\n\n'+plan.map((p) => '• '+p.m+(p.el ? ' – '+p.el : '')+': '+p.rows.length+' złączy ('+p.rows.slice(0,8).map((r) => r.nr).join(', ')+(p.rows.length>8 ? ' …' : '')+')').join('\n'))) return;
     busy(true); const made = [];
     try{
+      const items = [];
       for(const p of plan){
         BAD.forceMet = p.m;
         const pr = Object.assign({}, x.h, {layout:'zl'}), g = {name:uniqJ(p.rows.map((r) => r.elem), ' + ') || x.h.element || '(bez nazwy)', rows:p.rows.map((r) => ({nr:r.nr, wym:zlWym(r), mat:r.mat, spoiwo:r.spoiwo, msp:r.msp, kryt:String(r.kryt||'').trim().toUpperCase(), typ:r.typ, obrobka:/^(N|N\s*\/\s*D|NIE|-)$/i.test(String(r.obrobka||'').trim()) ? 'N' : String(r.obrobka||'').trim() ? 'T' : '', uwagi:[r.uw, x.cechaSpr && String(r.cecha||'').trim() ? 'spawacz '+String(r.cecha).trim() : ''].map((v) => String(v||'').trim()).filter(Boolean).join('; ')}))};
         const f = bFieldsFromGroup(pr, g); f.metoda = p.m;
         const dane = Object.assign(bNewDane(f), {zlecenie_id:id});
-        const o = await badSave('add', '', {metoda:p.m, plik_zlecenia:z0.plik_zlecenia||'', element:f.element||'', klient:f.klient||'', nr_zlecenia:f.nr_zlecenia||'', obiekt:f.obiekt||'', data_zlecenia:f.data_zlecenia||'', dane:JSON.stringify(dane)});
-        p.rows.forEach((r) => { r.spr = r.spr || {}; r.spr[p.m] = o.id; }); made.push(p.m+(p.el ? ' '+p.el : '')+' ('+p.rows.length+')');
+        const it = {metoda:p.m, plik_zlecenia:z0.plik_zlecenia||'', element:f.element||'', klient:f.klient||'', nr_zlecenia:f.nr_zlecenia||'', obiekt:f.obiekt||'', data_zlecenia:f.data_zlecenia||'', dane:JSON.stringify(dane)};
+        items.push(it);
+      }
+      say('Zapisuję '+items.length+' szkic(e/ów)…'); let ids = null;
+      try{ const o = await badSave('addmany', '', {items}); if(Array.isArray(o.ids) && o.ids.length===items.length) ids = o.ids; }catch(e){ if(!/Nie znaleziono/.test(e.message||'')) throw e; } // starszy Code.gs – po jednym
+      for(let k=0;k<plan.length;k++){ const p = plan[k]; const sid = ids ? ids[k] : (await badSave('add', '', items[k])).id;
+        p.rows.forEach((r) => { r.spr = r.spr || {}; r.spr[p.m] = sid; }); made.push(p.m+(p.el ? ' '+p.el : '')+' ('+p.rows.length+')');
       }
       BAD.forceMet = ''; await save(); draw(); say('Utworzono szkice sprawozdań: '+made.join(', ')+'. Otwórz je w zakładkach metod, uzupełnij wyniki i zatwierdź.');
     }catch(e){ BAD.forceMet = ''; say(e.message, true); try{ await save(); draw(); }catch(x2){} }
