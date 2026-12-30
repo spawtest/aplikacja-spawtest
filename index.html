@@ -533,7 +533,7 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
     <div class="brow"><input id="badpwd" type="password" placeholder="Hasło do badań" autocomplete="off"><button type="button" id="badlogin">Zaloguj / odśwież</button></div></div>
   <section class="card">
     <div class="brow" style="margin:0 0 10px"><button type="button" id="bnew">+ Nowe zlecenie (ręcznie)</button><button type="button" id="bnewf">⬆ Wgraj zlecenie z pliku</button></div>
-    <div class="ptabs"><button type="button" id="btabzl" aria-pressed="false" style="font-weight:600">📋 Rejestr zleceń</button><button type="button" id="btabrt" aria-pressed="true">Badania radiograficzne RT</button><button type="button" id="btabut" aria-pressed="false">Badania ultradźwiękowe UT</button><button type="button" id="btabmt" aria-pressed="false">Badania magnetyczno-proszkowe MT</button><button type="button" id="btabpt" aria-pressed="false">Badania penetracyjne PT</button><button type="button" id="btabvt" aria-pressed="false">Badania wizualne VT</button><button type="button" id="btabin" aria-pressed="false" title="Twardość HT, ferryt FE, szczelność LT, grubość UTT, skład chemiczny PMI – sprawozdania z Worda, wpisy ręczne">Inne: HT, FE, LT, UTT, PMI</button><button type="button" id="btabkl" aria-pressed="false">Klienci</button></div>
+    <div class="ptabs"><button type="button" id="btabzl" aria-pressed="false" style="font-weight:600">📋 Rejestr zleceń</button><button type="button" id="btabpo" aria-pressed="false" style="font-weight:600">📧 Poczta</button><button type="button" id="btabrt" aria-pressed="true">Badania radiograficzne RT</button><button type="button" id="btabut" aria-pressed="false">Badania ultradźwiękowe UT</button><button type="button" id="btabmt" aria-pressed="false">Badania magnetyczno-proszkowe MT</button><button type="button" id="btabpt" aria-pressed="false">Badania penetracyjne PT</button><button type="button" id="btabvt" aria-pressed="false">Badania wizualne VT</button><button type="button" id="btabin" aria-pressed="false" title="Twardość HT, ferryt FE, szczelność LT, grubość UTT, skład chemiczny PMI – sprawozdania z Worda, wpisy ręczne">Inne: HT, FE, LT, UTT, PMI</button><button type="button" id="btabkl" aria-pressed="false">Klienci</button></div>
     <div class="ptabs" id="bsubtabs" style="margin-top:-6px"><button type="button" id="bsubrej" aria-pressed="true">Rejestr sprawozdań</button><button type="button" id="bsubset" aria-pressed="false">Ustawienia, środki i normy</button><button type="button" id="bsubgl" aria-pressed="false" hidden>Głowice</button></div>
     <div hidden><button type="button" id="btabset"></button><button type="button" id="btabsetmt"></button><button type="button" id="btabsetvt"></button><button type="button" id="btabsetut"></button><button type="button" id="btabsetrt"></button></div>
     <p class="msg" id="badmsg" style="margin:0 0 8px">Podaj hasło do badań i kliknij „Zaloguj / odśwież”.</p>
@@ -543,6 +543,9 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
       <p class="msg" id="bnone" hidden>Brak sprawozdań. Kliknij „+ Nowe zlecenie (ręcznie)” albo wgraj zlecenie z pliku.</p>
     </div>
     <div id="bpanset" hidden><div id="bsethost"></div><p class="msg" id="bsetmsg"></p></div>
+    <div id="bpanpo" hidden><p class="msg" style="margin:0 0 8px">E-maile ze skrzynki zleceń (zlecenia.spawtest@gmail.com) zapisane przez skrypt poczty: treść i załączniki. „Nowe” – jeszcze nie wczytane do Rejestru zleceń, „Pobrane” – wczytane albo pominięte. Tylko podgląd – nic tu nie zmienia skrzynki.</p>
+      <div class="brow" style="gap:8px;flex-wrap:wrap"><input id="poq" placeholder="Szukaj: nadawca, temat, plik…" style="min-width:260px"><select id="pof"><option value="">Wszystkie</option><option value="Nowe">Nowe</option><option value="Pobrane">Pobrane</option></select><button type="button" id="por">↻ Odśwież</button></div>
+      <p class="msg" id="pomsg"></p><div style="overflow:auto"><table class="tbl" id="potbl"><thead><tr><th>Data</th><th>Od</th><th>Temat</th><th>Status</th><th>Treść i załączniki</th></tr></thead><tbody id="pobody"></tbody></table></div></div>
     <div id="bpanzl" hidden><p class="msg" style="margin:0 0 8px">Zlecenie wczytujesz raz: sprawdzasz i uzupełniasz dane w tabeli (jak w Excelu), zaznaczasz złącza i tworzysz z nich szkice sprawozdań poszczególnych metod. Przy złączach widać, które mają już sprawozdanie – na pozostałe można je wystawić później.</p><div class="brow"><button type="button" id="zlnewf">⬆ Wgraj zlecenie z pliku</button><button type="button" id="zlinbox" title="E-maile ze skrzynki zlecenia.spawtest@gmail.com">📥 Pobierz z poczty</button><button type="button" id="zlmail">✉ Wklej treść e-maila</button><button type="button" id="zlnew">+ Nowe zlecenie ręcznie</button><input type="text" id="zlq" placeholder="Szukaj (klient, nr zlecenia, obiekt…)" style="min-width:260px"></div><div class="box"><table><thead><tr><th style="cursor:default">Data zlecenia</th><th style="cursor:default">Klient</th><th style="cursor:default">Nr zlecenia</th><th style="cursor:default">Obiekt</th><th style="cursor:default">Złącza</th><th style="cursor:default">Sprawozdania</th><th style="cursor:default">Status</th><th style="cursor:default"></th></tr></thead><tbody id="zlbody"></tbody></table></div><p class="msg" id="zlnone" hidden>Brak zleceń w rejestrze. Wgraj zlecenie z pliku albo dodaj je ręcznie.</p></div>
   </section>
 </div>
@@ -2193,6 +2196,28 @@ async function badSave(op, id, data){
   if(!o || o.saved!==true) throw new Error('Skrypt Google nie potwierdził zapisu – wklej najnowszy Code.gs i wdróż Nową wersję.');
   BAD.rows = o.rows || BAD.rows; drawBad(); return o;
 }
+// zakładka Poczta: podgląd e-maili zleceń (pliki zapisane na Dysku przez skrypt skrzynki)
+const PO = {files:null};
+async function drawPoczta(force){
+  const m = $('pomsg');
+  if(!PO.files || force){ m.textContent = 'Wczytuję e-maile…'; m.className = 'msg';
+    try{ const o = await badCall('badmaillist', {}); if(!Array.isArray(o.files)) throw new Error('Wgraj najnowszy Code.gs (2026-12-30m) i wdróż Nową wersję.'); PO.files = o.files; if(o.nofolder){ m.textContent = 'Nie widzę folderu poczty zleceń na Dysku.'; m.className = 'msg err'; } }
+    catch(e){ m.textContent = e.message; m.className = 'msg err'; return; } }
+  const q = $('poq').value.trim().toLowerCase(), st = $('pof').value, groups = new Map();
+  PO.files.forEach((f) => { const k = f.msg || f.id; if(!groups.has(k)) groups.set(k, {od:f.od, temat:f.temat, data:f.data || f.created, files:[]}); groups.get(k).files.push(f); });
+  const tb = $('pobody'); tb.replaceChildren(); let n = 0;
+  [...groups.values()].sort((a, b) => String(b.data).localeCompare(String(a.data))).forEach((g) => {
+    const nowe = g.files.some((f) => f.folder==='Nowe'), stat = nowe ? 'Nowe' : 'Pobrane';
+    if(st && st!==stat) return; if(q && ![g.od, g.temat, ...g.files.map((f) => f.name)].join(' ').toLowerCase().includes(q)) return; n++;
+    const body = g.files.filter((f) => /\.txt$/i.test(f.name)).concat(g.files.filter((f) => !/\.txt$/i.test(f.name)));
+    const docs = body.map((f) => ({label:/\.txt$/i.test(f.name) ? 'treść e-maila' : f.name.replace(/^\d{4}-\d\d-\d\d \d\d\.\d\d – /,''), id:f.id, mail:true}));
+    const tr = document.createElement('tr'), d = new Date(g.data), ds = isNaN(d) ? String(g.data||'') : d.toLocaleString('pl-PL', {dateStyle:'short', timeStyle:'short'});
+    [ds, g.od, g.temat].forEach((v) => { const td = document.createElement('td'); td.textContent = v||''; tr.appendChild(td); });
+    const ts = document.createElement('td'), sp = document.createElement('span'); sp.className = 'bst '+(nowe ? 'wip' : 'ok'); sp.textContent = stat; ts.appendChild(sp); tr.appendChild(ts);
+    const ta = document.createElement('td'); docs.forEach((x, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = (x.label==='treść e-maila' ? '✉ ' : '📎 ')+x.label; b.style.margin = '0 4px 4px 0'; b.onclick = () => openDoc(g.temat || 'E-mail', docs, i); ta.appendChild(b); }); tr.appendChild(ta);
+    tb.appendChild(tr); });
+  if(m.className!=='msg err') m.textContent = 'E-maili: '+n+(PO.files.length ? '' : ' – folder poczty jest pusty.');
+}
 // zatwierdzenie z rejestru, bez otwierania sprawozdania: te same pytania i kroki co w oknie sprawozdania
 async function bQuickApprove(r){
   const d = Object.assign(bNewDane({}), bDane(r)); if(!Array.isArray(d.rows)) d.rows = []; const KOR = !!r.numer, today = new Date().toISOString().slice(0,10);
@@ -3635,6 +3660,8 @@ function openZl(id, note){
 
 /* zakładki sekcji */
 function bTab(t){
+  if(t==='po'){ BAD.tab = 'po'; ['pt','mt','vt','ut','rt','in','kl'].forEach((k) => $('btab'+k).setAttribute('aria-pressed', 'false')); $('btabzl').setAttribute('aria-pressed', 'false'); $('btabpo').setAttribute('aria-pressed', 'true'); $('bsubtabs').hidden = true; $('bpanpt').hidden = true; $('bpanset').hidden = true; $('bpanzl').hidden = true; $('bpanpo').hidden = false; drawPoczta(); return; }
+  $('btabpo').setAttribute('aria-pressed', 'false'); $('bpanpo').hidden = true;
   if(t==='zl'){ BAD.tab = 'zl'; ['pt','mt','vt','ut','rt','in','kl'].forEach((k) => $('btab'+k).setAttribute('aria-pressed', 'false')); $('btabzl').setAttribute('aria-pressed', 'true'); $('bsubtabs').hidden = true; $('bpanpt').hidden = true; $('bpanset').hidden = true; $('bpanzl').hidden = false; drawZl(); return; }
   $('btabzl').setAttribute('aria-pressed', 'false'); $('bpanzl').hidden = true;
   BAD.tab = t; const top = {pt:'pt', set:'pt', mt:'mt', setmt:'mt', vt:'vt', setvt:'vt', ut:'ut', setut:'ut', glut:'ut', rt:'rt', setrt:'rt', in:'in', kl:'kl'}[t] || 'pt', isSet = ['set','setmt','setvt','setut','setrt','glut'].includes(t);
@@ -3645,7 +3672,7 @@ function bTab(t){
   if(list) drawBad(); else drawBSet();
 }
 const BSET_OF = {pt:'set', mt:'setmt', vt:'setvt', ut:'setut', glut:'setut', rt:'setrt'}, BTOP_OF = {set:'pt', setmt:'mt', setvt:'vt', setut:'ut', glut:'ut', setrt:'rt'};
-$('btabpt').onclick = () => bTab('pt'); $('btabmt').onclick = () => bTab('mt'); $('btabvt').onclick = () => bTab('vt'); $('btabut').onclick = () => bTab('ut'); $('btabrt').onclick = () => bTab('rt'); $('btabin').onclick = () => bTab('in'); $('btabkl').onclick = () => bTab('kl'); $('btabzl').onclick = () => bTab('zl'); $('zlnewf').onclick = zlImport; $('zlnew').onclick = zlNew; $('zlmail').onclick = zlMail; $('zlinbox').onclick = zlInbox; $('zlq').oninput = drawZl;
+$('btabpo').onclick = () => bTab('po'); $('poq').oninput = () => drawPoczta(); $('pof').onchange = () => drawPoczta(); $('por').onclick = () => drawPoczta(true); $('btabpt').onclick = () => bTab('pt'); $('btabmt').onclick = () => bTab('mt'); $('btabvt').onclick = () => bTab('vt'); $('btabut').onclick = () => bTab('ut'); $('btabrt').onclick = () => bTab('rt'); $('btabin').onclick = () => bTab('in'); $('btabkl').onclick = () => bTab('kl'); $('btabzl').onclick = () => bTab('zl'); $('zlnewf').onclick = zlImport; $('zlnew').onclick = zlNew; $('zlmail').onclick = zlMail; $('zlinbox').onclick = zlInbox; $('zlq').oninput = drawZl;
 $('bsubrej').onclick = () => bTab(BTOP_OF[BAD.tab] || (['pt','mt','vt'].includes(BAD.tab) ? BAD.tab : 'pt'));
 $('bsubset').onclick = () => bTab(BSET_OF[BAD.tab] || 'set'); $('bsubgl').onclick = () => bTab('glut');
 $('badlogin').onclick = () => { const v = $('badpwd').value.trim(); if(v){ try{ localStorage.setItem(BPWK, v); }catch(e){} } loadBad(); };
@@ -4183,12 +4210,12 @@ function openDoc(title, docs, idx){
   const set = (i) => {
     $('prevt').textContent = title+(docs[i].label ? ' – '+docs[i].label : '');
     $('prevd').removeAttribute('download');
-    if((docs[i].bad || docs[i].kl) && SCRIPT_URL){ // sprawozdania i zlecenia: plik wydaje skrypt zalogowanemu w aplikacji – bez konta Google
+    if((docs[i].bad || docs[i].kl || docs[i].mail) && SCRIPT_URL){ // sprawozdania i zlecenia: plik wydaje skrypt zalogowanemu w aplikacji – bez konta Google
       const f = $('prevf'), tok = (f.dataset.tok = String(Math.random())); f.removeAttribute('src'); f.srcdoc = '<p style="font:14px sans-serif;padding:20px">Pobieram plik…</p>';
-      (docs[i].kl ? scriptCall('klfile', {id:docs[i].id}) : badCall('badfile', {id:docs[i].id})).then((o) => { if(f.dataset.tok!==tok) return; if(!o || !o.b64) throw new Error('Skrypt Google jest w starej wersji – wklej najnowszy Code.gs (2026-12-30e) i wdróż Nową wersję.');
+      (docs[i].kl ? scriptCall('klfile', {id:docs[i].id}) : badCall(docs[i].mail ? 'badmailfile' : 'badfile', {id:docs[i].id})).then((o) => { if(f.dataset.tok!==tok) return; if(!o || !o.b64) throw new Error('Skrypt Google jest w starej wersji – wklej najnowszy Code.gs (2026-12-30e) i wdróż Nową wersję.');
         const bin = atob(o.b64), u8 = new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) u8[k] = bin.charCodeAt(k);
         const url = URL.createObjectURL(new Blob([u8], {type:o.mime||'application/octet-stream'})); if(f.dataset.url) URL.revokeObjectURL(f.dataset.url); f.dataset.url = url;
-        $('prevd').href = url; $('prevd').setAttribute('download', o.name||'plik'); $('prevp').href = url; $('prevo').href = docs[i].kl ? url : driveView(docs[i].id); $('prevo').hidden = !!docs[i].kl; $('prevnote').hidden = !!(docs[i].bad || docs[i].kl);
+        $('prevd').href = url; $('prevd').setAttribute('download', o.name||'plik'); $('prevp').href = url; $('prevo').href = docs[i].kl ? url : driveView(docs[i].id); $('prevo').hidden = !!docs[i].kl; $('prevnote').hidden = !!(docs[i].bad || docs[i].kl || docs[i].mail);
         if(/pdf|image\//.test(o.mime||'')){ f.removeAttribute('srcdoc'); f.src = url; return; }
         const nope = '<p style="font:14px sans-serif;padding:20px">Tego pliku ('+String(o.name||'').replace(/[<>&]/g,'')+') nie da się pokazać w podglądzie – pobierz go przyciskiem „⬇ Pobierz”.</p>';
         return docHtml(o.name||'', o.mime||'', u8).then((h) => { if(f.dataset.tok!==tok) return; if(!h){ f.srcdoc = nope; return; } f.srcdoc = h; const hu = URL.createObjectURL(new Blob([h], {type:'text/html'})); $('prevp').href = hu; }).catch(() => { if(f.dataset.tok===tok) f.srcdoc = nope; });
@@ -4360,7 +4387,7 @@ function scriptCall(action, params){
   return new Promise((res, rej) => {
     const cb = '__gs' + Date.now() + '_' + Math.random().toString(36).slice(2,8), sc = document.createElement('script');
     const done = () => { try{ delete window[cb]; }catch(e){ window[cb] = undefined; } sc.remove(); clearTimeout(tm); };
-    const tm = setTimeout(() => { done(); rej(new Error('przekroczono czas oczekiwania na skrypt')); }, action==='sync' ? 330000 : action==='normcheck' ? 150000 : action==='parsefile' ? 120000 : (action==='radread' || action==='badread' || action==='badfile' || action==='klfile') ? 90000 : 40000);
+    const tm = setTimeout(() => { done(); rej(new Error('przekroczono czas oczekiwania na skrypt')); }, action==='sync' ? 330000 : action==='normcheck' ? 150000 : action==='parsefile' ? 120000 : (action==='radread' || action==='badread' || action==='badfile' || action==='klfile' || action==='badmailfile' || action==='badmaillist') ? 90000 : 40000);
     window[cb] = (o) => { done(); if(o && o.ok) res(o); else { const e = new Error((o && o.error) || 'błąd skryptu'); e.badpwd = !!(o && o.badpwd); e.needpwd = !!(o && o.needpwd); e.needlogin = !!(o && o.needlogin); if(e.needlogin && action!=='whoami' && action!=='login') sesExpired(); rej(e); } };
     sc.onerror = () => { done(); rej(new Error('brak połączenia ze skryptem')); };
     sc.src = SCRIPT_URL + (SCRIPT_URL.indexOf('?')<0 ? '?' : '&') + 'action=' + action + '&callback=' + cb + '&t=' + Date.now() + Object.keys(params).map((k) => '&' + k + '=' + encodeURIComponent(params[k])).join('');
