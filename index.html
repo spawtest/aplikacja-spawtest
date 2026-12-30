@@ -2208,8 +2208,9 @@ async function bQuickApprove(r){
 }
 async function bUnlock(id){ // korekta zatwierdzonego sprawozdania – numer bez zmian
   const r = BAD.rows.filter((x) => x.id===id)[0]; if(!r) return false;
-  if(!confirm('Odblokować sprawozdanie '+(r.numer||'')+' do korekty?\n\nNumer zostaje ten sam. Po ponownym zatwierdzeniu sprawozdanie zostanie wydane ponownie z tym samym numerem (bez napisu o korekcie na wydruku); w rejestrze zapisze się, że zastępuje wydanie z '+bDMY(r.data_wydania)+' (PN-EN ISO/IEC 17025 p. 7.8.8). Klientowi trzeba wtedy przekazać nowe wydanie.')) return false;
-  try{ await badSave('unlock', id, {}); return true; }catch(e){ setMsg(/zablokowane|nie potwierdził/i.test(e.message) ? 'Korekta wymaga nowego skryptu: wklej najnowszy Code.gs i wdróż Nową wersję.' : e.message, true); return false; }
+  if(!confirm('Odblokować sprawozdanie '+(r.numer||'')+' do korekty?\n\nNumer zostaje ten sam.')) return false;
+  const wyd = confirm('Czy sprawozdanie '+(r.numer||'')+' z '+bDMY(r.data_wydania)+' zostało już WYDANE (wysłane) klientowi?\n\nOK – tak: nowe wydanie dostanie napis „KOREKTA NR … – zastępuje sprawozdanie … wydane …” (PO/21, PN-EN ISO/IEC 17025 p. 7.8.8).\nAnuluj – nie: poprawka przed wydaniem, bez napisu na wydruku.');
+  try{ await badSave('unlock', id, {wydane: wyd ? '1' : '0'}); return true; }catch(e){ setMsg(/zablokowane|nie potwierdził/i.test(e.message) ? 'Korekta wymaga nowego skryptu: wklej najnowszy Code.gs i wdróż Nową wersję.' : e.message, true); return false; }
 }
 async function bDelete(id){
   const r = BAD.rows.filter((x) => x.id===id)[0]; if(!r) return false;
@@ -3239,7 +3240,7 @@ function bRpPages(rec, d, cut){
       + '<tr style="height:8.9mm"><td style="border-left:0">'+lab('Zawiera stron:','Total pages:')+'</td><td style="border-right:0;text-align:center;vertical-align:middle;font:8.5pt Arial">'+total+'</td></tr>'
       + '<tr style="height:10.7mm"><td style="border-left:0">'+lab('Data badania:','Date of examination:')+'</td><td style="border-right:0;text-align:center;vertical-align:middle;font:7.5pt Arial">'+(rec.data_badania ? (d.data_badania_do && d.data_badania_do>rec.data_badania ? dmy(rec.data_badania)+' –<br>'+dmy(d.data_badania_do)+' r.' : dmy(rec.data_badania)+' r.') : '')+'</td></tr>'
       + '<tr><td style="border-left:0;border-bottom:0">'+lab('Data wydania:','Date of issue:')+'</td><td style="border-right:0;border-bottom:0;text-align:center;vertical-align:middle;font:7.5pt Arial">'+(wyd ? dmy(wyd)+' r.' : '')+'</td></tr></table></td></tr></table>';
-    h += '<table><tr><td class="ttl" style="border-bottom:0">SPRAWOZDANIE Z BADAŃ '+(MT ? 'MAGNETYCZNO-PROSZKOWYCH' : VT ? 'WIZUALNYCH' : GEN ? GEN.title : 'PENETRACYJNYCH')+' NR: '+(num ? eh(num) : '—')+'</td></tr><tr><td class="ttl2" style="border-top:0">'+MET+' – Examination Report No.</td></tr>'/* bez napisu o korekcie na wydruku (wymóg użytkownika 30.12.2026) */+'</table>';
+    h += '<table><tr><td class="ttl" style="border-bottom:0">SPRAWOZDANIE Z BADAŃ '+(MT ? 'MAGNETYCZNO-PROSZKOWYCH' : VT ? 'WIZUALNYCH' : GEN ? GEN.title : 'PENETRACYJNYCH')+' NR: '+(num ? eh(num) : '—')+'</td></tr><tr><td class="ttl2" style="border-top:0">'+MET+' – Examination Report No.</td></tr>'+(num && +d.kor_wyd>0 ? '<tr><td class="ttl2" style="border-top:0;font-weight:bold">KOREKTA NR '+(+d.kor_wyd)+' – zastępuje sprawozdanie nr '+eh(num)+(d.zastepuje ? ' wydane '+bDMY(d.zastepuje) : '')+' / Amendment No. '+(+d.kor_wyd)+'</td></tr>' : '') /* napis tylko przy korekcie sprawozdania już wydanego klientowi (decyzja użytkownika 30.12.2026) */+'</table>';
     if(pi===0){
       h += '<table><colgroup><col style="width:24%"><col style="width:23%"><col style="width:36%"><col style="width:17%"></colgroup><tr>'
         + c1('Nazwa i adres zleceniodawcy:','Name and address of customer:', [d.klient_nazwa||String(d.klient||'').split('\n')[0], d.klient_ulica, d.klient_miasto].filter(Boolean).join('\n') || d.klient, '', (d.klient_ulica||d.klient_miasto) ? 'vs vb' : 'v vb')
