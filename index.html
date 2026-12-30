@@ -322,7 +322,7 @@ body.nolog #nav,body.nolog .wrap{display:none!important}
 #nav .nuser span{color:#c9cfe0;font-size:13px}
 #nav .nuser button{background:none;border:1px solid #7f8bab;color:#fff;padding:7px 12px}
 #nav .nuser button:hover{background:var(--navy2)}
-body.rola-bad #nav .nb:not([data-v=bad]){display:none}
+body.rola-bad #nav .nb:not([data-v=bad]){display:none} body.rola-kl #nav .nb{display:none} body.rola-kl .wrap{display:none!important} body:not(.rola-kl) #klpanel{display:none} #klpanel table{width:100%;border-collapse:collapse;font-size:14px} #klpanel th,#klpanel td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left} #klpanel td.a{white-space:nowrap} #login.kl .lgn-wrap{display:none}
 body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
 #usrdlg{width:min(96vw,900px);background:var(--panel);color:var(--fg);padding:18px 20px}
 #usrdlg::backdrop{background:rgba(0,0,0,.4)}
@@ -347,9 +347,10 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
     <p class="lgsub">Laboratorium Badań Nieniszczących SPAWTEST sp. z o.o.</p>
     <form id="lgf" autocomplete="on">
       <label>Imię<input id="lgi" name="imie" autocomplete="given-name" required></label>
-      <label>Nazwisko<input id="lgn" name="nazwisko" autocomplete="family-name" required></label>
+      <label class="lgn-wrap">Nazwisko<input id="lgn" name="nazwisko" autocomplete="family-name" required></label>
       <label>Hasło<input id="lgp" name="haslo" type="password" autocomplete="current-password" required></label>
       <button type="submit" class="lgmain" id="lggo">Zaloguj</button>
+      <button type="button" id="lgkl" style="background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;margin-top:6px">Klient laboratorium? Zaloguj się loginem</button>
     </form>
     <form id="lgboot" hidden>
       <p class="lginfo">Nie ma jeszcze żadnego konta. Załóż konto administratora. Potem w menu „Użytkownicy” dodasz konta pozostałych osób.</p>
@@ -363,13 +364,14 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
     <p id="lgmsg" class="lgmsg" role="status"></p>
   </div>
 </div>
+<div id="klpanel" class="wrap2" style="max-width:1100px;margin:24px auto;padding:0 20px"><section class="card"><h1 style="margin:0 0 4px">Sprawozdania z badań</h1><p class="sub" id="klfirma" style="margin:0 0 12px"></p><p class="msg" id="klmsg"></p><div style="overflow:auto"><table><thead><tr><th>Nr sprawozdania</th><th>Metoda</th><th>Data badania</th><th>Data wydania</th><th>Nr zlecenia</th><th>Obiekt</th><th>Badany element</th><th></th></tr></thead><tbody id="klbody"></tbody></table></div><p class="msg" style="margin-top:12px">Sprawozdania udostępnia Laboratorium Badań Nieniszczących SPAWTEST sp. z o.o. Podgląd otwiera PDF; z podglądu można go wydrukować („🖨 Drukuj”) albo pobrać („⬇ Pobierz”).</p></section></div>
 <dialog id="usrdlg">
   <div class="usrhd"><h3>Użytkownicy</h3><button type="button" id="usrx">Zamknij</button></div>
-  <p class="usrnote">Dostęp „pełny” – wszystkie zakładki (dane kadrowe nadal z osobnym hasłem). „Badania” – tylko zakładka Badania. „Administrator” – wszystko i zarządzanie kontami.</p>
-  <div class="usrtab"><table><thead><tr><th>Imię i nazwisko</th><th>Dostęp</th><th>Aktywne</th><th>Hasło zmieniono</th><th></th></tr></thead><tbody id="usrbody"></tbody></table></div>
+  <p class="usrnote">Dostęp „pełny” – wszystkie zakładki (dane kadrowe nadal z osobnym hasłem). „Badania” – tylko zakładka Badania. „Administrator” – wszystko i zarządzanie kontami. „Klient” – tylko panel z zatwierdzonymi sprawozdaniami swojej firmy (PDF); w polu Imię wpisz login, nazwisko zostaw puste, firmę wybierz z listy (nazwa dokładnie jak w rejestrze). Wg PO/21 wyniki przekazuje się elektronicznie na wyraźne żądanie klienta – zachowaj jego prośbę.</p>
+  <div class="usrtab"><table><thead><tr><th>Imię i nazwisko</th><th>Dostęp</th><th>Zatwierdza<br>sprawozdania</th><th>Aktywne</th><th>Hasło zmieniono</th><th></th></tr></thead><tbody id="usrbody"></tbody></table></div>
   <form id="usradd"><b>Nowe konto</b>
     <div class="usrrow"><input id="uai" placeholder="Imię" required><input id="uan" placeholder="Nazwisko" required>
-    <select id="uad"><option value="badania">tylko Badania</option><option value="pelny">pełny</option><option value="admin">administrator</option></select>
+    <select id="uad"><option value="badania">tylko Badania</option><option value="pelny">pełny</option><option value="admin">administrator</option><option value="klient">klient (panel sprawozdań)</option></select><input id="uak" list="uakl" placeholder="Firma klienta – nazwa jak w rejestrze sprawozdań" hidden><datalist id="uakl"></datalist>
     <input id="uap" type="password" placeholder="Hasło (min. 8 znaków)" autocomplete="new-password" minlength="8" required>
     <button type="submit">Dodaj konto</button></div>
   </form>
@@ -524,7 +526,7 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
 <dialog id="prevdlg">
   <div class="ph"><b id="prevt"></b><span id="prevb" style="display:contents"></span><a class="btn" id="prevp" target="_blank" rel="noopener" style="text-decoration:none" title="Otwiera dokument w Dysku Google – tam kliknij ikonę drukarki lub Ctrl+P">🖨 Drukuj</a><a class="btn" id="prevd" target="_blank" rel="noopener" style="text-decoration:none">⬇ Pobierz</a><a class="btn" id="prevo" target="_blank" rel="noopener" style="text-decoration:none">Otwórz w Dysku Google ↗</a><button type="button" id="prevx">Zamknij ✕</button></div>
   <iframe id="prevf" title="Podgląd dokumentu"></iframe>
-  <div class="pn2">Podgląd pobiera dokument z Dysku Google – wymaga internetu i zalogowania w tej przeglądarce na konto Google z dostępem do folderu. Gdy widzisz ekran logowania lub „brak uprawnień”, zaloguj się na właściwe konto (lub otwórz dokument przyciskiem poniżej po przełączeniu konta).</div>
+  <div class="pn2" id="prevnote">Podgląd pobiera dokument z Dysku Google – wymaga internetu i zalogowania w tej przeglądarce na konto Google z dostępem do folderu. Gdy widzisz ekran logowania lub „brak uprawnień”, zaloguj się na właściwe konto (lub otwórz dokument przyciskiem poniżej po przełączeniu konta).</div>
 </dialog>
 <div class="wrap" id="bad" hidden>
   <div class="top"><div><h1>Badania</h1><p class="sub">Sprawozdania z badań sporządzane na podstawie zleceń. Numer sprawozdania nadawany jest dopiero po zatwierdzeniu danych.</p></div>
@@ -2224,7 +2226,7 @@ function drawBad(){
     if(man){ const sp = document.createElement('span'); sp.className = 'msg'; sp.style.cssText = 'display:block;font-size:11px;margin-top:2px'; sp.textContent = 'wpis ręczny'; tr.children[1].appendChild(sp); }
     if(!man && r.status!=='Zatwierdzone' && r.numer){ const sp = document.createElement('span'); sp.className = 'msg'; sp.style.cssText = 'display:block;font-size:11px;margin-top:2px'; sp.textContent = 'korekta '+(bDane(r).korekta||''); tr.children[1].appendChild(sp); }
     if(man) mk('✎ Edytuj wpis', () => openBadManual(r)); else mk(ok ? 'Otwórz' : '✎ Edytuj', () => openBadEdit(r.id));
-    if(ok && !man) mk('✎ Korekta', async () => { if(await bUnlock(r.id)) openBadEdit(r.id); });
+    if(ok && !man && bCanZat()) mk('✎ Korekta', async () => { if(await bUnlock(r.id)) openBadEdit(r.id); });
     if(r.plik_zlecenia) mk('Zlecenie', () => openDoc((r.numer||'Zlecenie')+' – '+(r.klient||'').split('\n')[0], [{label:'zlecenie', id:r.plik_zlecenia, bad:true}], 0));
     if(r.plik_sprawozdania) mk('PDF', () => openDoc(r.numer||'Sprawozdanie', [{label:'sprawozdanie', id:r.plik_sprawozdania, bad:true}], 0));
     { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = '🗑'; b.title = 'Usuń z rejestru'; b.onclick = () => bDelete(r.id); ta.appendChild(b); }
@@ -3137,7 +3139,8 @@ function openBadEdit(id, note){
   if(!ok) mk('Zapisz roboczo', async () => { busy(true); say('Zapisuję…'); try{ await badSave('update', id, payload()); bRememberClient(d); say('Zapisano szkic.'); }catch(e){ say(e.message, true); } busy(false); });
   mk('Podgląd / drukuj', () => bPrint(Object.assign({}, curRec(), {klient:d.klient, nr_zlecenia:d.nr_zlecenia, obiekt:d.obiekt, element:d.element, data_badania:d.data_badania, data_wydania:d.data_wydania}), d, dlg));
   const KOR = !ok && !!rec.numer;
-  if(!ok) mk(KOR ? 'Zatwierdź korektę i wygeneruj sprawozdanie' : 'Zatwierdź i wygeneruj sprawozdanie', async () => {
+  if(!ok && !bCanZat()){ const nz = document.createElement('span'); nz.className = 'msg'; nz.textContent = 'Zatwierdza osoba z prawem zatwierdzania.'; nz.style.alignSelf = 'center'; btns.appendChild(nz); }
+  if(!ok && bCanZat()) mk(KOR ? 'Zatwierdź korektę i wygeneruj sprawozdanie' : 'Zatwierdź i wygeneruj sprawozdanie', async () => {
     const w = bWarn(d); if(w.length && !confirm('Do sprawdzenia:\n– '+w.join('\n– ')+'\n\nZatwierdzić mimo to? Po zatwierdzeniu '+(KOR ? 'dane zostaną zablokowane.' : 'nadawany jest numer sprawozdania i danych nie można już zmienić.'))) return;
     if(!w.length && !confirm(KOR ? 'Zatwierdzić korektę nr '+(d.korekta||1)+' sprawozdania '+rec.numer+'? Numer bez zmian, data wydania = dzisiaj.' : 'Zatwierdzić sprawozdanie? Zostanie nadany kolejny numer, a dane zostaną zablokowane.')) return;
     if(KOR) d.data_wydania = new Date().toISOString().slice(0,10);
@@ -3150,7 +3153,7 @@ function openBadEdit(id, note){
       dlg.close(); setMsg('Zatwierdzono sprawozdanie '+o.numer+'.', false);
     }catch(e){ say(e.message, true); busy(false); }
   });
-  if(ok && !bDane(rec).reczny) mk('✎ Korekta', async () => { if(await bUnlock(id)){ dlg.close(); openBadEdit(id); } });
+  if(ok && !bDane(rec).reczny && bCanZat()) mk('✎ Korekta', async () => { if(await bUnlock(id)){ dlg.close(); openBadEdit(id); } });
   if(ok) mk(rec.plik_sprawozdania ? 'Wygeneruj PDF ponownie' : 'Wygeneruj PDF i zapisz na Dysku', async () => { busy(true); try{ await bMakePdf(curRec(), say); }catch(e){ say(e.message, true); } busy(false); });
   if(rec.plik_zlecenia) mk('Zlecenie – podgląd', () => openDoc('Zlecenie – '+(d.klient||'').split('\n')[0], [{label:'zlecenie', id:rec.plik_zlecenia, bad:true}], 0));
   if(rec.plik_sprawozdania) mk('Sprawozdanie PDF – podgląd', () => openDoc(rec.numer||'Sprawozdanie', [{label:'sprawozdanie', id:curRec().plik_sprawozdania||rec.plik_sprawozdania, bad:true}], 0));
@@ -4115,17 +4118,17 @@ function openDoc(title, docs, idx){
   const set = (i) => {
     $('prevt').textContent = title+(docs[i].label ? ' – '+docs[i].label : '');
     $('prevd').removeAttribute('download');
-    if(docs[i].bad && SCRIPT_URL){ // sprawozdania i zlecenia: plik wydaje skrypt zalogowanemu w aplikacji – bez konta Google
+    if((docs[i].bad || docs[i].kl) && SCRIPT_URL){ // sprawozdania i zlecenia: plik wydaje skrypt zalogowanemu w aplikacji – bez konta Google
       const f = $('prevf'), tok = (f.dataset.tok = String(Math.random())); f.removeAttribute('src'); f.srcdoc = '<p style="font:14px sans-serif;padding:20px">Pobieram plik…</p>';
-      badCall('badfile', {id:docs[i].id}).then((o) => { if(f.dataset.tok!==tok) return; if(!o || !o.b64) throw new Error('Skrypt Google jest w starej wersji – wklej najnowszy Code.gs (2026-12-30e) i wdróż Nową wersję.');
+      (docs[i].kl ? scriptCall('klfile', {id:docs[i].id}) : badCall('badfile', {id:docs[i].id})).then((o) => { if(f.dataset.tok!==tok) return; if(!o || !o.b64) throw new Error('Skrypt Google jest w starej wersji – wklej najnowszy Code.gs (2026-12-30e) i wdróż Nową wersję.');
         const bin = atob(o.b64), u8 = new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) u8[k] = bin.charCodeAt(k);
         const url = URL.createObjectURL(new Blob([u8], {type:o.mime||'application/octet-stream'})); if(f.dataset.url) URL.revokeObjectURL(f.dataset.url); f.dataset.url = url;
-        $('prevd').href = url; $('prevd').setAttribute('download', o.name||'plik'); $('prevp').href = url; $('prevo').href = driveView(docs[i].id);
+        $('prevd').href = url; $('prevd').setAttribute('download', o.name||'plik'); $('prevp').href = url; $('prevo').href = docs[i].kl ? url : driveView(docs[i].id); $('prevo').hidden = !!docs[i].kl; $('prevnote').hidden = !!(docs[i].bad || docs[i].kl);
         if(/pdf|image\//.test(o.mime||'')){ f.removeAttribute('srcdoc'); f.src = url; } else f.srcdoc = '<p style="font:14px sans-serif;padding:20px">Tego pliku ('+String(o.name||'').replace(/[<>&]/g,'')+') nie da się pokazać w podglądzie – pobierz go przyciskiem „⬇ Pobierz”.</p>';
       }).catch((e) => { if(f.dataset.tok===tok) f.srcdoc = '<p style="font:14px sans-serif;padding:20px;color:#b00">'+String(e.message||e).replace(/[<>&]/g,'')+'</p>'; });
       Array.from(bar.children).forEach((b,j) => b.setAttribute('aria-pressed', String(j===i))); return;
     }
-    $('prevf').removeAttribute('srcdoc');
+    $('prevf').removeAttribute('srcdoc'); $('prevo').hidden = false; $('prevnote').hidden = false;
     $('prevf').src = 'https://drive.google.com/file/d/'+docs[i].id+'/preview'+(driveAU() ? '?'+driveAU() : '');
     $('prevo').href = driveView(docs[i].id);
     $('prevp').href = driveView(docs[i].id); $('prevd').href = 'https://drive.google.com/uc?export=download&id='+docs[i].id+(driveAU() ? '&'+driveAU() : '');
@@ -4290,7 +4293,7 @@ function scriptCall(action, params){
   return new Promise((res, rej) => {
     const cb = '__gs' + Date.now() + '_' + Math.random().toString(36).slice(2,8), sc = document.createElement('script');
     const done = () => { try{ delete window[cb]; }catch(e){ window[cb] = undefined; } sc.remove(); clearTimeout(tm); };
-    const tm = setTimeout(() => { done(); rej(new Error('przekroczono czas oczekiwania na skrypt')); }, action==='sync' ? 330000 : action==='normcheck' ? 150000 : action==='parsefile' ? 120000 : (action==='radread' || action==='badread' || action==='badfile') ? 90000 : 40000);
+    const tm = setTimeout(() => { done(); rej(new Error('przekroczono czas oczekiwania na skrypt')); }, action==='sync' ? 330000 : action==='normcheck' ? 150000 : action==='parsefile' ? 120000 : (action==='radread' || action==='badread' || action==='badfile' || action==='klfile') ? 90000 : 40000);
     window[cb] = (o) => { done(); if(o && o.ok) res(o); else { const e = new Error((o && o.error) || 'błąd skryptu'); e.badpwd = !!(o && o.badpwd); e.needpwd = !!(o && o.needpwd); e.needlogin = !!(o && o.needlogin); if(e.needlogin && action!=='whoami' && action!=='login') sesExpired(); rej(e); } };
     sc.onerror = () => { done(); rej(new Error('brak połączenia ze skryptem')); };
     sc.src = SCRIPT_URL + (SCRIPT_URL.indexOf('?')<0 ? '?' : '&') + 'action=' + action + '&callback=' + cb + '&t=' + Date.now() + Object.keys(params).map((k) => '&' + k + '=' + encodeURIComponent(params[k])).join('');
@@ -5146,11 +5149,26 @@ function sesExpired(){ if(!SES) return; sesClear(); showLogin('Sesja wygasła �
 function enterApp(){
   const me = (SES && SES.me) || {};
   document.body.classList.remove('nolog'); document.body.classList.add('zal'); $('login').hidden = true;
-  document.body.classList.toggle('rola-bad', me.d==='badania');
+  document.body.classList.toggle('rola-bad', me.d==='badania'); document.body.classList.toggle('rola-kl', me.d==='klient');
   $('nuser').hidden = false; $('nuname').textContent = [me.i, me.n].filter(Boolean).join(' ');
   $('nusers').hidden = me.d!=='admin';
+  if(me.d==='klient'){ klLoad(); return; }
   if(!APP_STARTED){ APP_STARTED = true; startApp(); }
   else if(me.d==='badania') show('bad');
+}
+function bCanZat(){ const me = SES && SES.me; return !me || !!me.z; } // serwer i tak sprawdza uprawnienie
+function klD(s){ const m = String(s||'').match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? m[3]+'.'+m[2]+'.'+m[1] : String(s||''); }
+async function klLoad(){
+  const nv = $('nav'); if(nv && nv.nextElementSibling!==$('klpanel')) nv.after($('klpanel'));
+  const m = $('klmsg'); m.textContent = 'Wczytuję sprawozdania…'; m.className = 'msg';
+  try{
+    const o = await scriptCall('klread', {}); $('klfirma').textContent = o.firma ? 'Firma: '+o.firma.split(/\s*\|\|\s*/).join(', ') : '';
+    const tb = $('klbody'); tb.replaceChildren(); const rows = o.rows || [];
+    rows.forEach((r) => { const tr = document.createElement('tr');
+      [r.numer+(r.korekta>0 ? ' (korekta '+r.korekta+')' : ''), r.metoda, klD(r.data_badania), klD(r.data_wydania), r.nr_zlecenia, r.obiekt, r.element].forEach((v, i) => { const td = document.createElement('td'); td.textContent = v||''; if(i===0) td.style.fontWeight = '600'; tr.appendChild(td); });
+      const ta = document.createElement('td'); ta.className = 'a'; const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = '📄 Podgląd / PDF'; b.onclick = () => openDoc(r.numer||'Sprawozdanie', [{label:'sprawozdanie', id:r.id, kl:true}], 0); ta.appendChild(b); tr.appendChild(ta); tb.appendChild(tr); });
+    m.textContent = rows.length ? 'Sprawozdań: '+rows.length+'.' : 'Nie ma jeszcze udostępnionych sprawozdań.';
+  }catch(e){ m.textContent = e.message; m.className = 'msg err'; }
 }
 async function authStart(){
   document.body.classList.add('nolog');
@@ -5167,12 +5185,13 @@ $('lglogo').src = document.querySelector('#lhp img[data-p="logo"]').src;
 $('lgf').onsubmit = async (ev) => {
   ev.preventDefault(); const b = $('lggo'); b.disabled = true; lgMsg('Loguję…', true);
   try{
-    const o = await scriptCall('login', {imie:$('lgi').value.trim(), nazwisko:$('lgn').value.trim(), haslo:$('lgp').value});
+    const kl = $('login').classList.contains('kl'), o = await scriptCall('login', {imie:$('lgi').value.trim(), nazwisko:kl ? '' : $('lgn').value.trim(), haslo:$('lgp').value});
     if(o.nousers){ showLogin('', true); return; }
     sesSet({tok:o.tok, me:o.me}); $('lgp').value = ''; lgMsg(''); enterApp();
   }catch(e){ lgMsg(e.message); $('lgp').select(); }
   finally{ b.disabled = false; }
 };
+$('lgkl').onclick = () => { const on = $('login').classList.toggle('kl'); $('lgn').required = !on; $('lgi').previousSibling.textContent = on ? 'Login' : 'Imię'; $('lgkl').textContent = on ? 'Pracownik laboratorium? Zaloguj się imieniem i nazwiskiem' : 'Klient laboratorium? Zaloguj się loginem'; };
 $('lgboot').onsubmit = async (ev) => {
   ev.preventDefault();
   if($('lbp').value !== $('lbp2').value){ lgMsg('Hasła się różnią.'); return; }
@@ -5185,15 +5204,16 @@ $('lgboot').onsubmit = async (ev) => {
 };
 $('nlogout').onclick = async () => { const t = sesTok(); sesClear(); try{ if(t) await scriptCall('logout', {tok:t}); }catch(e){} location.reload(); };
 // --- zarządzanie kontami (administrator) ---
-const DOST_TXT = {admin:'administrator', pelny:'pełny', badania:'tylko Badania'};
+const DOST_TXT = {admin:'administrator', pelny:'pełny', badania:'tylko Badania', klient:'klient (panel sprawozdań)'}; let USR_KL = [];
 function usrDraw(list){
   const tb = $('usrbody'); tb.innerHTML = '';
   (list||[]).forEach((u) => {
     const tr = document.createElement('tr'); if(!u.aktywny) tr.className = 'off';
-    const nm = document.createElement('td'); nm.textContent = u.imie+' '+u.nazwisko; tr.appendChild(nm);
+    const nm = document.createElement('td'); nm.textContent = (u.imie+' '+u.nazwisko).trim(); if(u.dostep==='klient'){ const s2 = document.createElement('div'); s2.className = 'msg'; s2.style.fontSize = '12px'; s2.textContent = 'firma: '+(u.klient||'— nie przypisano —'); const bk = document.createElement('button'); bk.type = 'button'; bk.className = 'kb'; bk.textContent = 'Zmień firmę'; bk.style.marginLeft = '6px'; bk.onclick = () => { const v = prompt('Firma klienta (nazwa dokładnie jak w rejestrze sprawozdań; kilka nazw rozdziel ||):\n\nZnane nazwy:\n'+USR_KL.join('\n'), u.klient||''); if(v!=null) usrOp({op:'klient', klient:v.trim()}, u); }; s2.appendChild(bk); nm.appendChild(s2); } tr.appendChild(nm);
     const td = document.createElement('td'), sel = document.createElement('select');
     Object.keys(DOST_TXT).forEach((k) => { const op = document.createElement('option'); op.value = k; op.textContent = DOST_TXT[k]; if(u.dostep===k) op.selected = true; sel.appendChild(op); });
     sel.onchange = () => usrOp({op:'dostep', dostep:sel.value}, u); td.appendChild(sel); tr.appendChild(td);
+    const tzt = document.createElement('td'); if(u.dostep!=='klient'){ const cz = document.createElement('input'); cz.type = 'checkbox'; cz.checked = !!u.zat; cz.title = 'Może zatwierdzać, korygować i usuwać zatwierdzone sprawozdania'; cz.onchange = () => usrOp({op:'zat', zat: cz.checked ? '1' : '0'}, u); tzt.appendChild(cz); } tr.appendChild(tzt);
     const ta = document.createElement('td'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!u.aktywny;
     cb.onchange = () => usrOp({op:'aktywny', aktywny: cb.checked ? '1' : '0'}, u); ta.appendChild(cb); tr.appendChild(ta);
     const tz = document.createElement('td'); tz.textContent = u.haslo ? (u.zmieniono||'') : 'brak hasła'; tr.appendChild(tz);
@@ -5211,13 +5231,14 @@ async function usrOp(params, u){
   try{ const o = await scriptCall('usersave', Object.assign({row:u ? u.row : '', imie:u ? u.imie : '', nazwisko:u ? u.nazwisko : ''}, params)); usrDraw(o.users); usrSay('Zapisano.'); return true; }
   catch(e){ usrSay(e.message, true); try{ const o = await scriptCall('users', {}); usrDraw(o.users); }catch(x){} return false; }
 }
-$('nusers').onclick = async () => { $('usrdlg').showModal(); usrSay('Wczytuję…'); try{ const o = await scriptCall('users', {}); usrDraw(o.users); usrSay(''); }catch(e){ usrSay(e.message, true); } };
+$('nusers').onclick = async () => { $('usrdlg').showModal(); usrSay('Wczytuję…'); try{ const o = await scriptCall('users', {}); USR_KL = o.klienci || []; const dl = $('uakl'); dl.replaceChildren(); USR_KL.forEach((n) => dl.appendChild(new Option(n, n))); usrDraw(o.users); usrSay(''); }catch(e){ usrSay(e.message, true); } };
 $('usrx').onclick = () => $('usrdlg').close();
 $('usradd').onsubmit = async (ev) => {
   ev.preventDefault();
-  const ok = await usrOp({op:'add', imie:$('uai').value.trim(), nazwisko:$('uan').value.trim(), dostep:$('uad').value, haslo:$('uap').value}, null);
-  if(ok){ ['uai','uan','uap'].forEach((k) => $(k).value = ''); }
+  const ok = await usrOp({op:'add', imie:$('uai').value.trim(), nazwisko:$('uad').value==='klient' ? '' : $('uan').value.trim(), dostep:$('uad').value, haslo:$('uap').value, klient:$('uak').value.trim()}, null);
+  if(ok){ ['uai','uan','uap','uak'].forEach((k) => $(k).value = ''); }
 };
+$('uad').onchange = () => { const k = $('uad').value==='klient'; $('uak').hidden = !k; $('uak').required = k; $('uan').hidden = k; $('uan').required = !k; $('uai').placeholder = k ? 'Login klienta' : 'Imię'; };
 authStart();
 </script>
 </body>
