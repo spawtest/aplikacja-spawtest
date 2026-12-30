@@ -2193,6 +2193,19 @@ async function badSave(op, id, data){
   if(!o || o.saved!==true) throw new Error('Skrypt Google nie potwierdził zapisu – wklej najnowszy Code.gs i wdróż Nową wersję.');
   BAD.rows = o.rows || BAD.rows; drawBad(); return o;
 }
+// zatwierdzenie z rejestru, bez otwierania sprawozdania: te same pytania i kroki co w oknie sprawozdania
+async function bQuickApprove(r){
+  const d = Object.assign(bNewDane({}), bDane(r)); if(!Array.isArray(d.rows)) d.rows = []; const KOR = !!r.numer, today = new Date().toISOString().slice(0,10);
+  const PODP = 'Zatwierdzając potwierdzasz, że badanie wykonał(a): '+(d.wykonawca||'—')+(d.ocen ? ', ocenił(a): '+d.ocen : '')+'. Ich podpisy (jeśli są w aplikacji) zostaną wstawione na sprawozdanie; zapisze się, kto i kiedy zatwierdził.';
+  const w = bWarn(d), head = (String(r.klient||'').split('\n')[0]+' – '+(r.element||'')).trim();
+  if(!confirm(head+'\n\n'+PODP+'\n\n'+(w.length ? 'Do sprawdzenia:\n– '+w.join('\n– ')+'\n\nZatwierdzić mimo to?' : KOR ? 'Zatwierdzić korektę nr '+(d.korekta||1)+' sprawozdania '+r.numer+'? Numer bez zmian, data wydania = dzisiaj.' : 'Zatwierdzić sprawozdanie? Zostanie nadany kolejny numer, a dane zostaną zablokowane.'))) return;
+  const say = (t, err) => { const m = $('badmsg'); if(m){ m.textContent = t; m.className = 'msg'+(err ? ' err' : ''); } else setMsg(t, !!err); };
+  try{
+    say('Zatwierdzam…'); const o = await badCall('badapprove', {id:r.id, date:KOR ? today : (d.data_wydania || today)}); BAD.rows = o.rows || BAD.rows; drawBad();
+    const cur = BAD.rows.filter((x) => x.id===r.id)[0] || r; say('Numer sprawozdania: '+o.numer+'. Generuję PDF…');
+    await bMakePdf(cur, say); say('Zatwierdzono sprawozdanie '+o.numer+' i zapisano PDF.');
+  }catch(e){ say(e.message, true); }
+}
 async function bUnlock(id){ // korekta zatwierdzonego sprawozdania – numer bez zmian
   const r = BAD.rows.filter((x) => x.id===id)[0]; if(!r) return false;
   if(!confirm('Odblokować sprawozdanie '+(r.numer||'')+' do korekty?\n\nNumer zostaje ten sam. Po ponownym zatwierdzeniu sprawozdanie dostanie oznaczenie „KOREKTA NR …” z informacją, że zastępuje wydanie z '+bDMY(r.data_wydania)+' (PN-EN ISO/IEC 17025 p. 7.8.8). Klientowi trzeba wtedy przekazać nowe wydanie.')) return false;
@@ -2233,6 +2246,7 @@ function drawBad(){
     if(!man && r.status!=='Zatwierdzone' && r.numer){ const sp = document.createElement('span'); sp.className = 'msg'; sp.style.cssText = 'display:block;font-size:11px;margin-top:2px'; sp.textContent = 'korekta '+(bDane(r).korekta||''); tr.children[1].appendChild(sp); }
     if(man) mk('✎ Edytuj wpis', () => openBadManual(r)); else mk(ok ? 'Otwórz' : '✎ Edytuj', () => openBadEdit(r.id));
     if(ok && !man && bCanZat()) mk('✎ Korekta', async () => { if(await bUnlock(r.id)) openBadEdit(r.id); });
+    if(!man && r.status==='Do zatwierdzenia' && bCanZat()) mk('✓ Zatwierdź', () => bQuickApprove(r));
     if(r.plik_zlecenia) mk('Zlecenie', () => openDoc((r.numer||'Zlecenie')+' – '+(r.klient||'').split('\n')[0], [{label:'zlecenie', id:r.plik_zlecenia, bad:true}], 0));
     if(r.plik_sprawozdania) mk('PDF', () => openDoc(r.numer||'Sprawozdanie', [{label:'sprawozdanie', id:r.plik_sprawozdania, bad:true}], 0));
     { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = '🗑'; b.title = 'Usuń z rejestru'; b.onclick = () => bDelete(r.id); ta.appendChild(b); }
