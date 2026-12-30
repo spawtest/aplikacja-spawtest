@@ -547,9 +547,32 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
       <p class="msg" id="bnone" hidden>Brak sprawozdań. Kliknij „＋ Nowy szkic sprawozdania” albo wgraj zlecenie z pliku.</p>
     </div>
     <div id="bpanset" hidden><div id="bsethost"></div><p class="msg" id="bsetmsg"></p></div>
-    <div id="bpanpo" hidden><p class="msg" style="margin:0 0 8px">E-maile ze skrzynki zleceń (zlecenia.spawtest@gmail.com) zapisane przez skrypt poczty: treść i załączniki. „Nowe” – jeszcze nie wczytane do Rejestru zleceń, „Pobrane” – wczytane albo pominięte. Tylko podgląd – nic tu nie zmienia skrzynki.</p>
-      <div class="brow" style="gap:8px;flex-wrap:wrap"><input id="poq" placeholder="Szukaj: nadawca, temat, plik…" style="min-width:260px"><select id="pof"><option value="">Wszystkie</option><option value="Nowe">Nowe</option><option value="Pobrane">Pobrane</option></select><button type="button" id="por">↻ Odśwież</button></div>
-      <p class="msg" id="pomsg"></p><div style="overflow:auto"><table class="tbl" id="potbl"><thead><tr><th>Data</th><th>Od</th><th>Temat</th><th>Status</th><th>Treść i załączniki</th></tr></thead><tbody id="pobody"></tbody></table></div></div>
+    <div id="bpanpo" hidden>
+      <style>
+        #bpanpo .pobar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+        #bpanpo .pofold{display:flex;gap:4px}#bpanpo .pofold button{border:0;background:none;padding:8px 13px;border-radius:6px;color:var(--muted);font-weight:500;cursor:pointer}
+        #bpanpo .pofold button:hover{background:rgba(31,42,68,.08)}#bpanpo .pofold button[aria-pressed=true]{background:#1f2a44;color:#fff;font-weight:600}
+        #bpanpo .pofold .cnt{display:inline-block;min-width:18px;padding:0 6px;margin-left:6px;border-radius:9px;background:#c72b27;color:#fff;font-size:11.5px;line-height:18px;text-align:center}
+        #bpanpo .pomail{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+        #bpanpo .polist{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+        #bpanpo .poitem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) 92px;gap:12px;padding:11px 14px;border-top:1px solid var(--line);cursor:pointer;align-items:start}
+        #bpanpo .poitem:first-child{border-top:0}#bpanpo .poitem:hover{background:rgba(31,42,68,.05)}#bpanpo .poitem.sel{background:rgba(31,42,68,.11)}
+        #bpanpo .poitem.unread{box-shadow:inset 4px 0 #c72b27}#bpanpo .poitem.unread .pon,#bpanpo .poitem.unread .pos{font-weight:700}
+        #bpanpo .pon,#bpanpo .pos{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bpanpo .pon small,#bpanpo .pos small{display:block;color:var(--muted);font-size:12px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+        #bpanpo .pod{text-align:right;color:var(--muted);font-size:12.5px;white-space:nowrap}
+        #bpanpo .poread{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:16px 18px;position:sticky;top:12px}
+        #bpanpo .poread h3{margin:0 0 8px;font-size:17px;overflow-wrap:anywhere}#bpanpo .pometa{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.5;overflow-wrap:anywhere}
+        #bpanpo .potext{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:rgba(31,42,68,.05);border-radius:8px;padding:12px 14px;font-size:13.5px;line-height:1.5}
+        #bpanpo .potiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:14px 0 0}
+        #bpanpo .potile{border:1px solid var(--line);border-radius:8px;padding:10px;background:none;cursor:pointer;text-align:center;font-size:12.5px;line-height:1.3;color:inherit;overflow-wrap:anywhere}
+        #bpanpo .potile:hover{border-color:#1f2a44}#bpanpo .potile b{display:grid;place-items:center;height:54px;margin:0 0 6px;border-radius:6px;font-size:13px;color:#fff}
+        @media(max-width:900px){#bpanpo .pomail{grid-template-columns:minmax(0,1fr)}#bpanpo .poread{position:static}#bpanpo .poitem{grid-template-columns:minmax(0,1fr) 80px}#bpanpo .pos{grid-column:1/-1;order:3}}
+      </style>
+      <div class="pobar"><div class="pofold" id="pofold"><button type="button" data-f="" aria-pressed="true">Wszystkie</button><button type="button" data-f="Nowe" aria-pressed="false">Nowe</button><button type="button" data-f="Pobrane" aria-pressed="false">Pobrane</button></div>
+        <input type="text" id="poq" placeholder="Szukaj: nadawca, temat, plik…" style="min-width:240px;flex:1;max-width:420px"><select id="pof" hidden><option value=""></option><option value="Nowe"></option><option value="Pobrane"></option></select><button type="button" id="por">↻ Odśwież</button></div>
+      <p class="msg" id="pomsg" style="margin:0 0 8px"></p>
+      <div class="pomail"><div class="polist" id="polist"></div><div class="poread" id="poread"><p class="msg" style="margin:0">Wybierz e-mail z listy, żeby zobaczyć treść i załączniki.</p></div></div>
+      <p class="msg" style="margin:10px 0 0;font-size:12px">Skrzynka zlecenia.spawtest@gmail.com. „Nowe” – jeszcze nie wczytane do Rejestru zleceń, „Pobrane” – wczytane albo pominięte. Tylko podgląd – nic tu nie zmienia skrzynki.</p></div>
     <div id="bpanzl" hidden><p class="msg" style="margin:0 0 8px">Zlecenie wczytujesz raz: sprawdzasz i uzupełniasz dane w tabeli (jak w Excelu), zaznaczasz złącza i tworzysz z nich szkice sprawozdań poszczególnych metod. Przy złączach widać, które mają już sprawozdanie – na pozostałe można je wystawić później.</p><div class="brow"><button type="button" id="zlnewf">⬆ Wgraj zlecenie z pliku</button><button type="button" id="zlinbox" title="E-maile ze skrzynki zlecenia.spawtest@gmail.com">📥 Pobierz z poczty</button><button type="button" id="zlmail">✉ Wklej treść e-maila</button><button type="button" id="zlnew">+ Nowe zlecenie ręcznie</button><input type="text" id="zlq" placeholder="Szukaj (klient, nr zlecenia, obiekt…)" style="min-width:260px"></div><div class="box"><table><thead><tr><th style="cursor:default">Data zlecenia</th><th style="cursor:default">Klient</th><th style="cursor:default">Nr zlecenia</th><th style="cursor:default">Obiekt</th><th style="cursor:default">Złącza</th><th style="cursor:default">Sprawozdania</th><th style="cursor:default">Status</th><th style="cursor:default"></th></tr></thead><tbody id="zlbody"></tbody></table></div><p class="msg" id="zlnone" hidden>Brak zleceń w rejestrze. Wgraj zlecenie z pliku albo dodaj je ręcznie.</p></div>
   </section>
 </div>
@@ -2205,22 +2228,42 @@ const PO = {files:null};
 async function drawPoczta(force){
   const m = $('pomsg');
   if(!PO.files || force){ m.textContent = 'Wczytuję e-maile…'; m.className = 'msg';
-    try{ const o = await badCall('badmaillist', {}); if(!Array.isArray(o.files)) throw new Error('Wgraj najnowszy Code.gs (2026-12-30m) i wdróż Nową wersję.'); PO.files = o.files; if(o.nofolder){ m.textContent = 'Nie widzę folderu poczty zleceń na Dysku.'; m.className = 'msg err'; } }
+    try{ const o = await badCall('badmaillist', {}); if(!Array.isArray(o.files)) throw new Error('Wgraj najnowszy Code.gs (2026-12-30m) i wdróż Nową wersję.'); PO.files = o.files; m.textContent = ''; if(o.nofolder){ m.textContent = 'Nie widzę folderu poczty zleceń.'; m.className = 'msg err'; } }
     catch(e){ m.textContent = e.message; m.className = 'msg err'; return; } }
   const q = $('poq').value.trim().toLowerCase(), st = $('pof').value, groups = new Map();
-  PO.files.forEach((f) => { const k = f.msg || f.id; if(!groups.has(k)) groups.set(k, {od:f.od, temat:f.temat, data:f.data || f.created, files:[]}); groups.get(k).files.push(f); });
-  const tb = $('pobody'); tb.replaceChildren(); let n = 0;
-  [...groups.values()].sort((a, b) => String(b.data).localeCompare(String(a.data))).forEach((g) => {
-    const nowe = g.files.some((f) => f.folder==='Nowe'), stat = nowe ? 'Nowe' : 'Pobrane';
-    if(st && st!==stat) return; if(q && ![g.od, g.temat, ...g.files.map((f) => f.name)].join(' ').toLowerCase().includes(q)) return; n++;
-    const body = g.files.filter((f) => /\.txt$/i.test(f.name)).concat(g.files.filter((f) => !/\.txt$/i.test(f.name)));
-    const docs = body.map((f) => ({label:/\.txt$/i.test(f.name) ? 'treść e-maila' : f.name.replace(/^\d{4}-\d\d-\d\d \d\d\.\d\d – /,''), id:f.id, mail:true}));
-    const tr = document.createElement('tr'), d = new Date(g.data), ds = isNaN(d) ? String(g.data||'') : d.toLocaleString('pl-PL', {dateStyle:'short', timeStyle:'short'});
-    [ds, g.od, g.temat].forEach((v) => { const td = document.createElement('td'); td.textContent = v||''; tr.appendChild(td); });
-    const ts = document.createElement('td'), sp = document.createElement('span'); sp.className = 'bst '+(nowe ? 'wip' : 'ok'); sp.textContent = stat; ts.appendChild(sp); tr.appendChild(ts);
-    const ta = document.createElement('td'); docs.forEach((x, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = (x.label==='treść e-maila' ? '✉ ' : '📎 ')+x.label; b.style.margin = '0 4px 4px 0'; b.onclick = () => openDoc(g.temat || 'E-mail', docs, i); ta.appendChild(b); }); tr.appendChild(ta);
-    tb.appendChild(tr); });
-  if(m.className!=='msg err') m.textContent = 'E-maili: '+n+(PO.files.length ? '' : ' – folder poczty jest pusty.');
+  PO.files.forEach((f) => { const k = f.msg || f.id; if(!groups.has(k)) groups.set(k, {key:k, od:f.od, temat:f.temat, data:f.data || f.created, files:[], names:{}});
+    const g = groups.get(k); if(g.names[f.name]){ if(f.folder==='Nowe') g.names[f.name].folder = 'Nowe'; return; } g.names[f.name] = f; g.files.push(f); }); // ten sam e-mail zapisany dwa razy (np. import + serwer) – raz
+  const all = [...groups.values()].sort((a, b) => String(b.data).localeCompare(String(a.data)));
+  all.forEach((g) => { g.nowe = g.files.some((f) => f.folder==='Nowe'); g.txt = g.files.filter((f) => /\.txt$/i.test(f.name))[0]; g.att = g.files.filter((f) => !/\.txt$/i.test(f.name)); });
+  const cnt = all.filter((g) => g.nowe).length;
+  document.querySelectorAll('#pofold button').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.f===st)); if(b.dataset.f==='Nowe') b.innerHTML = 'Nowe'+(cnt ? '<span class="cnt">'+cnt+'</span>' : ''); });
+  const list = $('polist'); list.replaceChildren(); let n = 0;
+  const nm = (od) => { const s = String(od||''), a = s.replace(/<.*>/, '').replace(/"/g, '').trim(), e = (s.match(/<([^>]+)>/) || [])[1] || ''; return {a:a || e || s, e:a ? e : ''}; };
+  const fd = (v) => { const d = new Date(v); if(isNaN(d)) return String(v||''); const t = new Date(); return d.toDateString()===t.toDateString() ? d.toLocaleTimeString('pl-PL', {hour:'2-digit', minute:'2-digit'}) : d.toLocaleDateString('pl-PL', {day:'numeric', month:'short', year:d.getFullYear()===t.getFullYear() ? undefined : 'numeric'}); };
+  all.forEach((g) => {
+    if(st && st!==(g.nowe ? 'Nowe' : 'Pobrane')) return; if(q && ![g.od, g.temat, ...g.files.map((f) => f.name)].join(' ').toLowerCase().includes(q)) return; n++;
+    const it = document.createElement('div'); it.className = 'poitem'+(g.nowe ? ' unread' : '')+(PO.sel===g.key ? ' sel' : ''); it.tabIndex = 0;
+    const who = nm(g.od), an = g.att.map((f) => f.name.replace(/^\d{4}-\d\d-\d\d \d\d\.\d\d – [^–]*– /, ''));
+    const c1 = document.createElement('div'); c1.className = 'pon'; c1.textContent = who.a; if(who.e){ const sm = document.createElement('small'); sm.textContent = who.e; c1.appendChild(sm); }
+    const c2 = document.createElement('div'); c2.className = 'pos'; c2.textContent = g.temat || '(bez tematu)'; const s2 = document.createElement('small'); s2.textContent = an.length ? '📎 '+an.join(', ') : 'bez załączników'; c2.appendChild(s2);
+    const c3 = document.createElement('div'); c3.className = 'pod'; c3.textContent = fd(g.data);
+    it.append(c1, c2, c3); it.onclick = it.onkeydown = (ev) => { if(ev.type==='keydown' && ev.key!=='Enter') return; PO.sel = g.key; list.querySelectorAll('.poitem').forEach((x) => x.classList.toggle('sel', x===it)); poRead(g); };
+    list.appendChild(it); });
+  if(!n){ const p = document.createElement('p'); p.className = 'msg'; p.style.cssText = 'margin:0;padding:16px'; p.textContent = PO.files.length ? 'Brak e-maili w tym widoku.' : 'Folder poczty jest pusty.'; list.appendChild(p); }
+  if(m.className!=='msg err') m.textContent = 'E-maili: '+n+(cnt ? ' · nowych (niewczytanych): '+cnt : '');
+  const sel = all.filter((g) => g.key===PO.sel)[0]; if(sel && force) poRead(sel);
+}
+async function poRead(g){
+  const r = $('poread'), esc = (t) => String(t==null ? '' : t).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const d = new Date(g.data), ds = isNaN(d) ? String(g.data||'') : d.toLocaleString('pl-PL', {dateStyle:'long', timeStyle:'short'});
+  const docs = (g.txt ? [g.txt] : []).concat(g.att).map((f) => ({label:/\.txt$/i.test(f.name) ? 'treść e-maila' : f.name.replace(/^\d{4}-\d\d-\d\d \d\d\.\d\d – [^–]*– /, ''), id:f.id, mail:true, name:f.name, mime:f.mime}));
+  r.innerHTML = '<h3>'+esc(g.temat || '(bez tematu)')+'</h3><p class="pometa"><b>Od:</b> '+esc(g.od)+'<br><b>Data:</b> '+esc(ds)+'<br><b>Status:</b> <span class="bst '+(g.nowe ? 'wip' : 'ok')+'">'+(g.nowe ? 'Nowe – nie wczytane do Rejestru zleceń' : 'Pobrane')+'</span></p><div class="potext" id="potext">'+(g.txt ? 'Wczytuję treść…' : '(brak zapisanej treści)')+'</div><div class="potiles" id="potiles"></div>';
+  const tl = $('potiles'), col = (n) => /\.pdf$/i.test(n) ? ['PDF','#c72b27'] : /\.xls[xm]?$/i.test(n) ? ['XLS','#1d7a46'] : /\.docx?$/i.test(n) ? ['DOC','#2b5bb8'] : /\.(jpe?g|png|gif|bmp)$/i.test(n) ? ['IMG','#7a4fb5'] : ['PLIK','#5a6478'];
+  docs.forEach((x, i) => { if(x.label==='treść e-maila') return; const b = document.createElement('button'); b.type = 'button'; b.className = 'potile'; const [t, c] = col(x.label); b.innerHTML = '<b style="background:'+c+'">'+t+'</b>'+esc(x.label); b.title = 'Otwórz podgląd'; b.onclick = () => openDoc(g.temat || 'E-mail', docs, i); tl.appendChild(b); });
+  if(!g.txt) return;
+  try{ const o = await badCall('badmailfile', {id:g.txt.id}); if(PO.sel!==g.key) return; const bin = atob(o.b64||''), u8 = new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) u8[k] = bin.charCodeAt(k);
+    let t = new TextDecoder().decode(u8); t = t.replace(/^Od:.*\n(Wysłano:.*\n)?(Temat:.*\n)?\n?/, '').trim(); $('potext').textContent = t || '(pusta treść)'; }
+  catch(e){ if(PO.sel===g.key) $('potext').textContent = 'Nie udało się wczytać treści: '+e.message; }
 }
 // zatwierdzenie z rejestru, bez otwierania sprawozdania: te same pytania i kroki co w oknie sprawozdania
 async function bQuickApprove(r){
@@ -3678,7 +3721,7 @@ function bTab(t){
   if(list) drawBad(); else drawBSet();
 }
 const BSET_OF = {pt:'set', mt:'setmt', vt:'setvt', ut:'setut', glut:'setut', rt:'setrt'}, BTOP_OF = {set:'pt', setmt:'mt', setvt:'vt', setut:'ut', glut:'ut', setrt:'rt'};
-$('btabpo').onclick = () => bTab('po'); $('poq').oninput = () => drawPoczta(); $('pof').onchange = () => drawPoczta(); $('por').onclick = () => drawPoczta(true); $('btabpt').onclick = () => bTab('pt'); $('btabmt').onclick = () => bTab('mt'); $('btabvt').onclick = () => bTab('vt'); $('btabut').onclick = () => bTab('ut'); $('btabrt').onclick = () => bTab('rt'); $('btabin').onclick = () => bTab('in'); $('btabkl').onclick = () => bTab('kl'); $('btabzl').onclick = () => bTab('zl'); $('zlnewf').onclick = zlImport; $('zlnew').onclick = zlNew; $('zlmail').onclick = zlMail; $('zlinbox').onclick = zlInbox; $('zlq').oninput = drawZl;
+$('btabpo').onclick = () => bTab('po'); $('poq').oninput = () => drawPoczta(); $('pof').onchange = () => drawPoczta(); document.querySelectorAll('#pofold button').forEach((b) => b.onclick = () => { $('pof').value = b.dataset.f; drawPoczta(); }); $('por').onclick = () => drawPoczta(true); $('btabpt').onclick = () => bTab('pt'); $('btabmt').onclick = () => bTab('mt'); $('btabvt').onclick = () => bTab('vt'); $('btabut').onclick = () => bTab('ut'); $('btabrt').onclick = () => bTab('rt'); $('btabin').onclick = () => bTab('in'); $('btabkl').onclick = () => bTab('kl'); $('btabzl').onclick = () => bTab('zl'); $('zlnewf').onclick = zlImport; $('zlnew').onclick = zlNew; $('zlmail').onclick = zlMail; $('zlinbox').onclick = zlInbox; $('zlq').oninput = drawZl;
 $('bsubrej').onclick = () => bTab(BTOP_OF[BAD.tab] || (['pt','mt','vt'].includes(BAD.tab) ? BAD.tab : 'pt'));
 $('bsubset').onclick = () => bTab(BSET_OF[BAD.tab] || 'set'); $('bsubgl').onclick = () => bTab('glut');
 $('badlogin').onclick = () => { const v = $('badpwd').value.trim(); if(v){ try{ localStorage.setItem(BPWK, v); }catch(e){} } loadBad(); };
