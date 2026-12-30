@@ -2400,6 +2400,7 @@ function eqList(re){
 const B_STAN = ['Kierownik Laboratorium', 'Z-ca Kierownika Laboratorium', 'Specjalista Badań Nieniszczących'];
 const B_OCEN_DEF = 'Strzałkowski Rafał';
 function bAllStaff(){ const s = new Set(); [typeof PERS!=='undefined' ? PERS : [], typeof MED!=='undefined' ? MED : [], typeof BHP!=='undefined' ? BHP : []].forEach((a) => a.forEach((p) => { if(p && p.osoba) s.add(String(p.osoba).trim()); })); (typeof UPW_ORDER!=='undefined' ? UPW_ORDER : []).forEach((n) => s.add(n)); return [...s].filter(Boolean).sort((a, b) => a.localeCompare(b, 'pl')); }
+function bHelpers(){ return bAllStaff().filter((n) => { const im = String(n).trim().split(/\s+/).pop().toLowerCase(); return !/a$/.test(im) || /^(kuba|barnaba|bonawentura|kosma)$/.test(im); }); } // pomocnicy RT bez kobiet (wymóg użytkownika 30.12.2026; imię = ostatnie słowo, żeńskie kończą się na -a)
 const B_ZATW = [{osoba:'Basiewicz Krzysztof', stan:'', upr:'RT3 UT3 MT3 PT3 VT3'}, {osoba:'Sobolewski Jacek', stan:'', upr:'RT3 MT2 PT2 VT2'}]; // zatwierdzający: bez stanowiska, stopnie w nawiasie (wymóg użytkownika 30.12.2026)
 const bZUpr = (osoba, met) => { const z = B_ZATW.filter((x) => x.osoba===osoba)[0]; return z && z.upr ? z.upr : bUpr(osoba, met); };
 const bZShow = (v) => { v = String(v||'').trim(); return !v ? '' : /^\(.*\)$/.test(v) ? v : '('+v+')'; };
@@ -3118,7 +3119,7 @@ function openBadEdit(id, note){
   if(GEN && GEN.eval){
     const oc = $d('#bdoc'), ou = $d('#bdou'), w2 = $d('#bdw2'), evp = ptPersons('RT-FI').concat(ptPersons('RT')).filter((p, i, ar) => ar.findIndex((x) => x.osoba===p.osoba)===i);
     if(!d.ocen && !ok){ d.ocen = B_OCEN_DEF; const p0 = evp.filter((x) => x.osoba===B_OCEN_DEF)[0]; d.ocen_upr = p0 ? p0.upr : bUpr(B_OCEN_DEF, 'RT-FI'); } oc.add(new Option('— wybierz —','')); evp.forEach((p) => oc.add(new Option(p.osoba+' ('+p.upr+')', p.osoba))); if(d.ocen && ![...oc.options].some((o) => o.value===d.ocen)) oc.add(new Option(d.ocen, d.ocen)); oc.value = d.ocen||''; ou.value = d.ocen_upr||'';
-    w2.add(new Option('— brak —','')); bAllStaff().forEach((n) => w2.add(new Option(n, n))); if(d.wykonawca2 && ![...w2.options].some((o) => o.value===d.wykonawca2)) w2.add(new Option(d.wykonawca2, d.wykonawca2)); w2.value = d.wykonawca2||'';
+    w2.add(new Option('— brak —','')); bHelpers().forEach((n) => w2.add(new Option(n, n))); if(d.wykonawca2 && ![...w2.options].some((o) => o.value===d.wykonawca2)) w2.add(new Option(d.wykonawca2, d.wykonawca2)); w2.value = d.wykonawca2||'';
     oc.disabled = ou.disabled = w2.disabled = ok;
     oc.onchange = () => { d.ocen = oc.value; const p = evp.filter((x) => x.osoba===oc.value)[0]; if(p){ d.ocen_upr = p.upr; ou.value = p.upr; } warn(); }; ou.oninput = () => d.ocen_upr = ou.value; w2.onchange = () => { d.wykonawca2 = w2.value; };
   }
