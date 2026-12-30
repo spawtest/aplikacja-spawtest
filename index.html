@@ -4213,18 +4213,28 @@ function openDoc(title, docs, idx){
   const set = (i) => {
     $('prevt').textContent = title+(docs[i].label ? ' – '+docs[i].label : '');
     $('prevd').removeAttribute('download');
-    if((docs[i].bad || docs[i].kl || docs[i].mail) && SCRIPT_URL){ // sprawozdania i zlecenia: plik wydaje skrypt zalogowanemu w aplikacji – bez konta Google
+    const onSrv = SCRIPT_URL.indexOf(location.origin+'/exec')===0 && !docs[i].kl && !docs[i].bad && !docs[i].mail && docs[i].id; // serwer SPAWTEST: plik z dysku serwera
+    if(((docs[i].bad || docs[i].kl || docs[i].mail) && SCRIPT_URL) || onSrv){ // sprawozdania i zlecenia: plik wydaje skrypt zalogowanemu w aplikacji – bez konta Google
       const f = $('prevf'), tok = (f.dataset.tok = String(Math.random())); f.removeAttribute('src'); f.srcdoc = '<p style="font:14px sans-serif;padding:20px">Pobieram plik…</p>';
-      (docs[i].kl ? scriptCall('klfile', {id:docs[i].id}) : badCall(docs[i].mail ? 'badmailfile' : 'badfile', {id:docs[i].id})).then((o) => { if(f.dataset.tok!==tok) return; if(!o || !o.b64) throw new Error('Skrypt Google jest w starej wersji – wklej najnowszy Code.gs (2026-12-30e) i wdróż Nową wersję.');
-        const bin = atob(o.b64), u8 = new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) u8[k] = bin.charCodeAt(k);
+      const srvGet = () => fetch(location.origin+'/plik/'+encodeURIComponent(docs[i].id)+'?tok='+encodeURIComponent(sesTok())).then((r) => {
+        if(r.status===404) return null; if(!r.ok) return r.text().then((t) => { throw new Error(t || ('błąd '+r.status)); });
+        const cd = r.headers.get('Content-Disposition') || '', nm = /filename\*=UTF-8''([^;]+)/.exec(cd);
+        return r.arrayBuffer().then((b) => ({u8:new Uint8Array(b), mime:r.headers.get('Content-Type')||'', name:nm ? decodeURIComponent(nm[1]) : 'plik'})); });
+      (onSrv ? srvGet() : (docs[i].kl ? scriptCall('klfile', {id:docs[i].id}) : badCall(docs[i].mail ? 'badmailfile' : 'badfile', {id:docs[i].id}))).then((o) => { if(f.dataset.tok!==tok) return;
+        if(onSrv && !o){ f.dataset.tok = ''; return showDrive(i); } // np. normy – zostały na Dysku Google
+        if(!o || (!o.b64 && !o.u8)) throw new Error('Skrypt Google jest w starej wersji – wklej najnowszy Code.gs (2026-12-30e) i wdróż Nową wersję.');
+        let u8 = o.u8; if(!u8){ const bin = atob(o.b64); u8 = new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) u8[k] = bin.charCodeAt(k); }
         const url = URL.createObjectURL(new Blob([u8], {type:o.mime||'application/octet-stream'})); if(f.dataset.url) URL.revokeObjectURL(f.dataset.url); f.dataset.url = url;
-        $('prevd').href = url; $('prevd').setAttribute('download', o.name||'plik'); $('prevp').href = url; $('prevo').href = docs[i].kl ? url : driveView(docs[i].id); $('prevo').hidden = !!docs[i].kl; $('prevnote').hidden = !!(docs[i].bad || docs[i].kl || docs[i].mail);
+        $('prevd').href = url; $('prevd').setAttribute('download', o.name||'plik'); $('prevp').href = url; $('prevo').href = docs[i].kl ? url : driveView(docs[i].id); $('prevo').hidden = !!(docs[i].kl || onSrv); $('prevnote').hidden = true;
         if(/pdf|image\//.test(o.mime||'')){ f.removeAttribute('srcdoc'); f.src = url; return; }
         const nope = '<p style="font:14px sans-serif;padding:20px">Tego pliku ('+String(o.name||'').replace(/[<>&]/g,'')+') nie da się pokazać w podglądzie – pobierz go przyciskiem „⬇ Pobierz”.</p>';
         return docHtml(o.name||'', o.mime||'', u8).then((h) => { if(f.dataset.tok!==tok) return; if(!h){ f.srcdoc = nope; return; } f.srcdoc = h; const hu = URL.createObjectURL(new Blob([h], {type:'text/html'})); $('prevp').href = hu; }).catch(() => { if(f.dataset.tok===tok) f.srcdoc = nope; });
       }).catch((e) => { if(f.dataset.tok===tok) f.srcdoc = '<p style="font:14px sans-serif;padding:20px;color:#b00">'+String(e.message||e).replace(/[<>&]/g,'')+'</p>'; });
       Array.from(bar.children).forEach((b,j) => b.setAttribute('aria-pressed', String(j===i))); return;
     }
+    showDrive(i);
+  };
+  const showDrive = (i) => {
     $('prevf').removeAttribute('srcdoc'); $('prevo').hidden = false; $('prevnote').hidden = false;
     $('prevf').src = 'https://drive.google.com/file/d/'+docs[i].id+'/preview'+(driveAU() ? '?'+driveAU() : '');
     $('prevo').href = driveView(docs[i].id);
