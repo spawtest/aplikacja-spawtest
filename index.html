@@ -2143,7 +2143,7 @@ function oxGroups(rows, method){
 
 /* ---------- Badania: sprawozdania z badań (PT) ---------- */
 const BPWK = 'baza-pwd-bad-v1';
-const bpw = () => { try{ return localStorage.getItem(BPWK) || ''; }catch(e){ return ''; } };
+const bpw = () => { try{ if(SES && SES.tok) return 'sesja'; }catch(e){} /* zalogowany: hasło do badań wstawia skrypt */ try{ return localStorage.getItem(BPWK) || ''; }catch(e){ return ''; } };
 const eh = (s) => String(s==null ? '' : s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ehb = (s) => eh(s).replace(/\n/g, '<br>');
 const BAD = {rows:[], settings:null, loaded:false, tab:'rt', q:'', st:''};
@@ -4280,7 +4280,7 @@ function gvizFetch(){
   });
 }
 const RPWK = 'baza-rpwd-v1';
-function rpw(){ try{ return localStorage.getItem(RPWK) || localStorage.getItem('baza-pwd-v1') || ''; }catch(e){ return ''; } }
+function rpw(){ try{ if(SES && SES.tok) return 'sesja'; }catch(e){} try{ return localStorage.getItem(RPWK) || localStorage.getItem('baza-pwd-v1') || ''; }catch(e){ return ''; } }
 function askReadPwd(msg){
   return new Promise((res) => {
     let d = document.getElementById('rpdlg'); if(d) d.remove();
