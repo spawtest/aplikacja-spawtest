@@ -2205,7 +2205,7 @@ const BDEF_MT = () => ({
 });
 const BDEF_VT = () => ({
   normy:[{n:'Standard', t:'PN-EN ISO 17637:2017-02\nPN-EN ISO 5817:2023-08\nPB/VT/1 z dn. 12.10.2026r.', def:true}],
-  def:{material:'Stal węglowa', spoiwo:'Wg WPS', metoda_spawania:'Wg WPS', zakres:'100% spoiny od strony lica i grani + SWC', rodzaj_zlacza:'V', poziom:'B', temp:'21', oswietlenie:'>500', sprzet:'suwmiarka, przymiar zwijany, przymiar sztywny, spoinomierz'}
+  def:{material:'Stal węglowa', spoiwo:'Wg WPS', metoda_spawania:'Wg WPS', vt_pow:'oczyszczono', zakres:'100% spoiny od strony lica i grani + SWC', rodzaj_zlacza:'V', poziom:'B', temp:'21', oswietlenie:'>500', sprzet:'suwmiarka, przymiar zwijany, przymiar sztywny, spoinomierz'}
 });
 function bDefFill(o, base){ o = (o && typeof o==='object') ? o : {}; Object.keys(base||{}).forEach((k) => { if(o[k]===undefined) o[k] = base[k]; }); return o; } // uzupełnia ten sam obiekt (pola formularza ustawień zostają z nim powiązane)
 function bSettingsVT(){ const s = bSettings(), d = BDEF_VT(); const m = s.vt = s.vt || {}; m.normy = m.normy && m.normy.length ? m.normy : d.normy; m.def = bDefFill(m.def, d.def); if(m.def.sprzet==='suwmiarka, spoinomierz, luksomierz, lupa, szczotka druciana') m.def.sprzet = d.def.sprzet; return m; }
@@ -2434,7 +2434,7 @@ function drawBSetVT(){
   { const z = m.normy[0] || (m.normy[0] = {n:'Standard', t:'', def:true}); const ta = inp(z.t, 'Normy i procedura (każda w osobnym wierszu)', (x) => z.t = x, 1); ta.rows = 5; b2.appendChild(ta); }
   const b3 = box('Wartości domyślne nowego sprawozdania VT', 'Wg procedury PB/VT/1: oświetlenie białe min. 350 lx (zalecane 500 lx), odległość oka do powierzchni max. 600 mm, kąt obserwacji min. 30°. Wyposażenie – pozycje po przecinku (angielskie nazwy dopisują się same na wydruku).');
   const g = document.createElement('div'); g.className = 'setgrid';
-  [['material','Materiał podstawowy'],['spoiwo','Materiał dodatkowy'],['metoda_spawania','Metoda spawania'],['zakres','Zakres badania'],['rodzaj_zlacza','Rodzaj złącza'],['poziom','Wymagany poziom jakości'],['temp','Temperatura [°C]'],['oswietlenie','Oświetlenie [lx]'],['sprzet','Zastosowane wyposażenie']].forEach(([k, l]) => { const lb = document.createElement('label'); lb.textContent = l; lb.appendChild(inp(m.def[k], '', (v) => m.def[k] = v)); g.appendChild(lb); });
+  [['material','Materiał podstawowy'],['spoiwo','Materiał dodatkowy'],['metoda_spawania','Metoda spawania'],['vt_pow','Stan powierzchni'],['zakres','Zakres badania'],['rodzaj_zlacza','Rodzaj złącza'],['poziom','Wymagany poziom jakości'],['temp','Temperatura [°C]'],['oswietlenie','Oświetlenie [lx]'],['sprzet','Zastosowane wyposażenie']].forEach(([k, l]) => { const lb = document.createElement('label'); lb.textContent = l; lb.appendChild(inp(m.def[k], '', (v) => m.def[k] = v)); g.appendChild(lb); });
   b3.appendChild(g);
   const sv = add('Zapisz ustawienia', async () => { const mm = $('bsetmsg'); mm.textContent = 'Zapisuję…'; mm.className = 'msg'; try{ const o = await badCall('badsettings', {data:JSON.stringify(s)}); if(!o.saved) throw new Error('Skrypt nie potwierdził zapisu.'); mm.textContent = 'Ustawienia zapisane.'; }catch(e){ mm.textContent = e.message; mm.className = 'msg err'; } });
   sv.style.marginTop = '4px'; host.appendChild(sv);
@@ -2515,7 +2515,7 @@ function bNewDaneVT(f){
   const kn = String(f.klient_nazwa || f.klient || '').split('\n')[0], kz = bKlient(kn);
   const dane = {metoda:'VT', klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:'', zatw_stan:'', zatw_upr:'',
     nr_zlecenia:f.nr_zlecenia||'', data_zlecenia:f.data_zlecenia||'', obiekt:f.obiekt||'', element:f.element||'', miejsce:f.miejsce||'', kontakt:f.kontakt||'',
-    material:f.material||d.material, spoiwo:f.spoiwo||bWps(d.spoiwo), metoda_spawania:f.metoda_spawania||bWps(d.metoda_spawania), zakres:d.zakres, rodzaj_zlacza:f.rodzaj_zlacza||d.rodzaj_zlacza,
+    material:f.material||d.material, spoiwo:f.spoiwo||bWps(d.spoiwo), metoda_spawania:f.metoda_spawania||bWps(d.metoda_spawania), vt_pow:d.vt_pow||'', zakres:d.zakres, rodzaj_zlacza:f.rodzaj_zlacza||d.rodzaj_zlacza,
     normy:n.t, poziom:f.poziom||d.poziom, sprzet:d.sprzet, temp_o:d.temp, temp_ob:d.temp, pirometr:'', oswietlenie:d.oswietlenie, luksomierz:'', data_badania:'', data_wydania:'', wykonawca:'', wykonawca_upr:'', rows:[]};
   if(f.joints){ f.joints.forEach((j) => { const r = newRow(j.nr, j.wym||'-', dane.poziom); if(j.uw) r.uw = j.uw; dane.rows.push(r); }); }
   return dane;
@@ -3361,7 +3361,7 @@ const B_EXTRA = {
   RT: [['iqi_wym','Wymagana wartość IQI:','Required IQI value:',''],['rt_ozn','System oznakowania / położenie błon:','Marking system / film location:','znaczniki ołowiane (nr spoiny, pkt 0, kierunek, podziałka)'],['rt_obr','Warunki obróbki błon:','Film processing conditions:','ręczna; wywoływanie 25 °C – 5 min, utrwalanie 5 min'],['faza','Faza wytwarzania:','Production stage:','PO SPAWANIU']]
 };
 const B_EXTRA_DEF = {miejsce:'ORLEN S.A.', rt_obr:'ręczna; wywoływanie 25 °C – 5 min, utrwalanie 5 min', odstepstwa:'brak / none', faza:'PO SPAWANIU', mt_szczat:'nie dotyczy (AC) / n/a (AC)', rysunek:'-', ut_uklad:'wg PB/UT/4 rys. 5 (x – wzdłuż spoiny od pkt 0, y – od osi spoiny, z – głębokość)', rt_ozn:'znaczniki ołowiane (nr spoiny, pkt 0, kierunek, podziałka)'};
-function bExDef(MET, k){ let v; try{ const o = MET && MET!=='PT' && typeof bSettingsGen==='function' ? bSettingsGen(MET) : null; v = o && o.def ? o.def[k] : null; }catch(e){ v = null; } return v!=null && String(v).trim()!=='' ? v : B_EXTRA_DEF[k]; }
+function bExDef(MET, k){ let v; try{ const o = MET==='VT' ? bSettingsVT() : MET==='MT' ? bSettingsMT() : MET && MET!=='PT' && BGEN[MET] && typeof bSettingsGen==='function' ? bSettingsGen(MET) : null; v = o && o.def ? o.def[k] : null; }catch(e){ v = null; } return v!=null && String(v).trim()!=='' ? v : B_EXTRA_DEF[k]; }
 const bExtraList = (MET) => B_EXTRA._.concat(B_EXTRA[MET]||[]).filter((f) => !(MET==='PT' && f[0]==='faza'));
 function bExtraRow(d, MET, cc){ const A = bExtraList(MET), n = Math.ceil(A.length/4), per = Math.ceil(A.length/n); let out = ''; for(let s=0; s<A.length; s+=per){ const L = A.slice(s, s+per), w = Math.floor(100/L.length); out += '<table><colgroup>'+L.map((f, i) => '<col style="width:'+(i===L.length-1 ? 100-w*(L.length-1) : w)+'%">').join('')+'</colgroup><tr>'+L.map((f) => cc(f[1], f[2], f[0]==='faza' ? bEn(d.faza || B_EXTRA_DEF.faza) : (d[f[0]]==null || d[f[0]]==='' ? (['miejsce','rt_obr'].includes(f[0]) ? '' : (bExDef(MET, f[0])||'')) : d[f[0]]), '', 'vs')).join('')+'</tr></table>'; } return out; }
 function bRpPages(rec, d, cut){
