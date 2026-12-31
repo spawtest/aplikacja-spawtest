@@ -365,9 +365,9 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
     <p id="lgmsg" class="lgmsg" role="status"></p>
   </div>
 </div>
-<div id="klpanel" class="wrap2" style="max-width:1100px;margin:24px auto;padding:0 20px"><section class="card"><h1 style="margin:0 0 4px">Panel klienta – sprawozdania z badań</h1><p class="sub" id="klfirma" style="margin:0 0 12px"></p><p class="msg" id="klmsg"></p><div style="overflow:auto"><table><thead><tr><th>Nr sprawozdania</th><th>Metoda</th><th>Data badania</th><th>Data wydania</th><th>Nr zlecenia</th><th>Obiekt</th><th>Badany element</th><th></th></tr></thead><tbody id="klbody"></tbody></table></div><div id="kldocs" hidden><h2 style="margin:22px 0 6px;font-size:18px">Dokumenty laboratorium</h2><div id="klfirmy" style="display:flex;flex-wrap:wrap;gap:8px"></div>
-<h2 style="margin:22px 0 6px;font-size:18px">Uprawnienia personelu</h2><p class="sub" style="margin:0 0 8px">Ważne certyfikaty kompetencji (PN-EN ISO 9712) i zatwierdzenia personelu do badań urządzeń ciśnieniowych (PED).</p>
-<div style="overflow:auto"><table><thead><tr><th>Osoba</th><th>Metoda</th><th>Stopień</th><th>Nr certyfikatu</th><th>Ważny do</th><th>Zatwierdzenie PED</th><th></th></tr></thead><tbody id="klpers"></tbody></table></div></div>
+<div id="klpanel" class="wrap2" style="max-width:1100px;margin:24px auto;padding:0 20px"><section class="card"><h1 style="margin:0 0 4px">Panel klienta</h1><p class="sub" id="klfirma" style="margin:0 0 12px"></p><div class="ptabs" id="kltabs" style="margin:0 0 12px"><button type="button" data-t="spr" aria-pressed="true">Sprawozdania</button><button type="button" data-t="upr" aria-pressed="false" hidden>Uprawnienia personelu</button><button type="button" data-t="dok" aria-pressed="false" hidden>Dokumenty laboratorium</button></div><div id="kltspr"><p class="msg" id="klmsg"></p><div style="overflow:auto"><table><thead><tr><th>Nr sprawozdania</th><th>Metoda</th><th>Data badania</th><th>Data wydania</th><th>Nr zlecenia</th><th>Obiekt</th><th>Badany element</th><th></th></tr></thead><tbody id="klbody"></tbody></table></div></div><div id="kldocs"><div id="kltdok" hidden><p class="sub" style="margin:0 0 8px">Uznanie Urzędu Dozoru Technicznego i certyfikaty laboratorium.</p><div id="klfirmy" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>
+<div id="kltupr" hidden><p class="sub" style="margin:0 0 8px">Ważne certyfikaty kompetencji (PN-EN ISO 9712) i zatwierdzenia personelu do badań urządzeń ciśnieniowych (PED).</p>
+<div style="overflow:auto"><table><thead><tr><th>Osoba</th><th>Metoda</th><th>Stopień</th><th>Nr certyfikatu</th><th>Ważny do</th><th>Zatwierdzenie PED</th><th></th></tr></thead><tbody id="klpers"></tbody></table></div></div></div>
 <p class="msg" style="margin-top:12px">Sprawozdania udostępnia Laboratorium Badań Nieniszczących SPAWTEST sp. z o.o. Podgląd otwiera PDF; z podglądu można go wydrukować („🖨 Drukuj”) albo pobrać („⬇ Pobierz”).</p></section></div>
 <dialog id="usrdlg">
   <div class="usrhd"><h3>Użytkownicy</h3><button type="button" id="usrx">Zamknij</button></div>
@@ -5350,6 +5350,7 @@ function enterApp(){
 function bCanZat(){ const me = SES && SES.me; return !me || !!me.z; } // serwer i tak sprawdza uprawnienie
 function klD(s){ const m = String(s||'').match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? m[3]+'.'+m[2]+'.'+m[1] : String(s||''); }
 async function klLoad(){
+  document.querySelectorAll('#kltabs button').forEach((b) => b.onclick = () => { document.querySelectorAll('#kltabs button').forEach((x) => x.setAttribute('aria-pressed', x===b ? 'true' : 'false')); ['spr','upr','dok'].forEach((t) => $('klt'+t).hidden = t!==b.dataset.t); });
   const nv = $('nav'); if(nv && nv.nextElementSibling!==$('klpanel')) nv.after($('klpanel'));
   const m = $('klmsg'); m.textContent = 'Wczytuję sprawozdania…'; m.className = 'msg';
   try{
@@ -5360,7 +5361,7 @@ async function klLoad(){
       const ta = document.createElement('td'); ta.className = 'a'; const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = '📄 Podgląd / PDF'; b.onclick = () => openDoc(r.numer||'Sprawozdanie', [{label:'sprawozdanie', id:r.id, kl:true}], 0); ta.appendChild(b); tr.appendChild(ta); tb.appendChild(tr); });
     m.textContent = rows.length ? 'Sprawozdań: '+rows.length+'.' : 'Nie ma jeszcze udostępnionych sprawozdań.';
     const D = o.docs || {firma:[], personel:[]}, kb = (t, title, doc) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = t; b.onclick = () => openDoc(title, [{label:'', id:doc, doc, kl:true}], 0); return b; };
-    $('kldocs').hidden = !(D.firma.length || D.personel.length);
+    document.querySelector('#kltabs [data-t=upr]').hidden = !D.personel.length; document.querySelector('#kltabs [data-t=dok]').hidden = !D.firma.length;
     $('klfirmy').replaceChildren(...D.firma.map((x) => kb('📄 '+x.nazwa, x.nazwa, x.k)));
     const pb = $('klpers'); pb.replaceChildren(); let prev = '';
     D.personel.forEach((x) => { const tr = document.createElement('tr');
