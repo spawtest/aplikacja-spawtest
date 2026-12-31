@@ -3713,7 +3713,8 @@ function zlRowFromParsed(r){
 }
 function zlStatus(x){
   if(x.zamk) return 'Zamknięte';
-  let need = 0, done = 0; x.rows.forEach((r) => ZL_METS.forEach((k) => { if(r.m && r.m[k]){ need++; if(r.spr && zlRep(r.spr[k])) done++; } }));
+  let need = 0, done = 0; x.rows.forEach((r) => ZL_METS.forEach((k) => { if(r.m && r.m[k] && !r.bez){ need++; if(r.spr && zlRep(r.spr[k])) done++; } }));
+  if(!need && x.rows.some((r) => r.bez)) return 'Bez sprawozdań – do zamknięcia';
   return !done ? 'Przyjęte' : done<need ? 'W realizacji' : 'Sprawozdania utworzone';
 }
 async function zlSave(op, id, z, x){
@@ -3729,15 +3730,15 @@ function drawZl(){
   const list = all.filter((z) => !zf || (zf==='z') === isZ(z)).sort((a, b) => (b.data_zlecenia||b.utworzono||'').localeCompare(a.data_zlecenia||a.utworzono||'') || b.id.localeCompare(a.id));
   list.forEach((z) => {
     const x = zlD(z), tr = document.createElement('tr'), met = {};
-    x.rows.forEach((r) => ZL_METS.forEach((k) => { if(r.m && r.m[k]){ met[k] = met[k] || {n:0, s:0, nums:new Set()}; met[k].n++; const rp = r.spr && zlRep(r.spr[k]); if(rp){ met[k].s++; met[k].nums.add(rp.numer || 'projekt'); } } }));
+    x.rows.forEach((r) => ZL_METS.forEach((k) => { if(r.m && r.m[k] && !r.bez){ met[k] = met[k] || {n:0, s:0, nums:new Set()}; met[k].n++; const rp = r.spr && zlRep(r.spr[k]); if(rp){ met[k].s++; met[k].nums.add(rp.numer || 'projekt'); } } }));
     const sum = Object.keys(met).map((k) => k+' '+met[k].s+'/'+met[k].n+(met[k].nums.size ? ' ('+[...met[k].nums].join(', ')+')' : '')).join(' · ');
     [bDMY(z.data_zlecenia), z.klient, (x.auto ? '📥 ' : '')+(z.nr_zlecenia||''), z.obiekt, String(x.rows.length), sum || '—', zlStatus(x)].forEach((c, i) => { const td = document.createElement('td'); td.textContent = c||''; if(i===2) td.style.fontWeight = '600'; if(i===5) td.style.fontSize = '12px'; tr.appendChild(td); });
     const ta = document.createElement('td'); ta.style.whiteSpace = 'nowrap';
     const mk = (t, fn, ti) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = t; if(ti) b.title = ti; b.onclick = fn; ta.appendChild(b); ta.appendChild(document.createTextNode(' ')); };
     mk('✎ Otwórz', () => openZl(z.id));
-    if(!x.zamk) mk('🔒 Zamknij', async () => { let need = 0, done = 0, wip = 0; x.rows.forEach((r) => ZL_METS.forEach((k) => { if(r.m && r.m[k]){ need++; const rp = r.spr && zlRep(r.spr[k]); if(rp){ done++; if(rp.status!=='Zatwierdzone') wip++; } } }));
+    if(!x.zamk) mk('🔒 Zamknij', async () => { let need = 0, done = 0, wip = 0; x.rows.forEach((r) => ZL_METS.forEach((k) => { if(r.m && r.m[k] && !r.bez){ need++; const rp = r.spr && zlRep(r.spr[k]); if(rp){ done++; if(rp.status!=='Zatwierdzone') wip++; } } }));
       const w = [need>done ? (need-done)+' badań bez sprawozdania' : '', wip ? wip+' sprawozdań jeszcze niezatwierdzonych' : ''].filter(Boolean);
-      if(!confirm('Zamknąć zlecenie '+(z.nr_zlecenia||'')+'?'+(w.length ? '\n\nUwaga: '+w.join(', ')+'.' : '\n\nWszystkie zlecone badania mają zatwierdzone sprawozdania.')+'\n\nZamknięte zlecenie znika z listy otwartych; można je otworzyć ponownie.')) return;
+      if(!confirm('Zamknąć zlecenie '+(z.nr_zlecenia||'')+'?'+(w.length ? '\n\nUwaga: '+w.join(', ')+'.' : '\n\nWszystkie zlecone badania mają zatwierdzone sprawozdania'+(x.rows.some((r) => r.bez) ? ' (poza pozycjami oznaczonymi „bez sprawozdania”)' : '')+'.')+'\n\nZamknięte zlecenie znika z listy otwartych; można je otworzyć ponownie.')) return;
       x.zamk = {data:new Date().toISOString().slice(0,10), kto:SES && SES.me ? [SES.me.i, SES.me.n].join(' ') : ''}; try{ await zlSave('update', z.id, z, x); setMsg('Zamknięto zlecenie '+(z.nr_zlecenia||'')+'.', false); }catch(e){ delete x.zamk; setMsg(e.message, true); } }, 'Zamknij zlecenie (przenosi do zamkniętych)');
     else mk('🔓 Otwórz ponownie', async () => { delete x.zamk; try{ await zlSave('update', z.id, z, x); setMsg('Zlecenie '+(z.nr_zlecenia||'')+' znów jest otwarte.', false); }catch(e){ setMsg(e.message, true); } }, 'Zamknięte '+bDMY(x.zamk.data)+(x.zamk.kto ? ' – '+x.zamk.kto : ''));
     if(z.plik_zlecenia) mk('Zlecenie', () => openDoc((z.nr_zlecenia||'Zlecenie')+' – '+(z.klient||''), [{label:'zlecenie', id:z.plik_zlecenia, bad:true}], 0));
@@ -3926,7 +3927,7 @@ function openZl(id, note){
     lb.appendChild(e); $z('#zlh').appendChild(lb); });
   // tabela złączy
   const th = $z('#zlt thead'), tb = $z('#zlt tbody');
-  th.innerHTML = '<tr><th><input type="checkbox" id="zlchk" title="zaznacz / odznacz wszystkie"></th><th>Lp.</th>'+ZL_COLS.map((c) => '<th>'+c[1]+(c[0]==='cecha' ? '<label style="display:block;font-weight:normal;font-size:11px;white-space:nowrap" title="Zaznaczone: cecha spawacza trafi do kolumny Uwagi w sprawozdaniu"><input type="checkbox" id="zlcechaspr"> na spraw.</label>' : '')+'</th>').join('')+ZL_METS.map((m) => '<th title="badanie '+m+'">'+m+'</th>').join('')+'<th>Sprawozdania</th><th></th></tr>';
+  th.innerHTML = '<tr><th><input type="checkbox" id="zlchk" title="zaznacz / odznacz wszystkie"></th><th>Lp.</th>'+ZL_COLS.map((c) => '<th>'+c[1]+(c[0]==='cecha' ? '<label style="display:block;font-weight:normal;font-size:11px;white-space:nowrap" title="Zaznaczone: cecha spawacza trafi do kolumny Uwagi w sprawozdaniu"><input type="checkbox" id="zlcechaspr"> na spraw.</label>' : '')+'</th>').join('')+ZL_METS.map((m) => '<th title="badanie '+m+'">'+m+'</th>').join('')+'<th title="Zaznacz, gdy na tę pozycję nie będzie wystawiane sprawozdanie (np. badanie odwołane) – zlecenie można wtedy zamknąć">Bez spraw.</th><th>Sprawozdania</th><th></th></tr>';
   const draw = () => {
     tb.replaceChildren();
     x.rows.forEach((r, i) => { r.m = r.m || {}; r.spr = r.spr || {};
@@ -3940,7 +3941,8 @@ function openZl(id, note){
           const lines = t.replace(/\r/g,'').replace(/\n$/,'').split('\n'); lines.forEach((ln, li) => { const ri = i+li; if(!x.rows[ri]) x.rows.push(Object.assign({}, r, {on:true, nr:'', uw:'', m:Object.assign({}, r.m), spr:{}})); ln.split('\t').forEach((v, vi) => { const col = ZL_COLS[ci+vi]; if(col) x.rows[ri][col[0]] = v.trim(); }); }); dirty = true; draw(); });
         td.appendChild(e); tr.appendChild(td); });
       ZL_METS.forEach((m) => { const td = document.createElement('td'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!r.m[m]; c.onchange = () => { if(c.checked) r.m[m] = 1; else delete r.m[m]; dirty = true; }; td.style.textAlign = 'center'; td.appendChild(c); tr.appendChild(td); });
-      const ts = document.createElement('td'); ts.style.cssText = 'font-size:11.5px;white-space:nowrap'; ts.textContent = Object.keys(r.spr).map((m) => { const rp = zlRep(r.spr[m]); return rp ? m+': '+(rp.numer || 'projekt') : ''; }).filter(Boolean).join(', '); tr.appendChild(ts);
+      { const td = document.createElement('td'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!r.bez; c.title = 'Nie będzie sprawozdania na tę pozycję'; c.onchange = () => { if(c.checked) r.bez = 1; else delete r.bez; tr.style.opacity = r.bez ? .55 : ''; dirty = true; }; td.style.textAlign = 'center'; td.appendChild(c); tr.appendChild(td); if(r.bez) tr.style.opacity = .55; } // pozycja bez sprawozdania (wymóg użytkownika 31.12.2026)
+      const ts = document.createElement('td'); ts.style.cssText = 'font-size:11.5px;white-space:nowrap'; ts.textContent = (r.bez ? 'bez sprawozdania ' : '')+Object.keys(r.spr).map((m) => { const rp = zlRep(r.spr[m]); return rp ? m+': '+(rp.numer || 'projekt') : ''; }).filter(Boolean).join(', '); tr.appendChild(ts);
       const tx = document.createElement('td'), xb = document.createElement('button'); xb.type = 'button'; xb.className = 'kb'; xb.textContent = '✕'; xb.onclick = () => { x.rows.splice(i, 1); dirty = true; draw(); }; tx.appendChild(xb); tr.appendChild(tx);
       tb.appendChild(tr); });
     $z('#zlchk').checked = x.rows.length>0 && x.rows.every((r) => r.on!==false);
@@ -3959,7 +3961,7 @@ function openZl(id, note){
   mk('Utwórz szkice sprawozdań z zaznaczonych złączy', async () => {
     const sel = x.rows.filter((r) => r.on!==false && String(r.nr||'').trim());
     // osobne sprawozdanie dla każdej metody i każdego badanego elementu (np. numeru rurociągu)
-    const plan = []; ZL_METS.forEach((m) => { const by = new Map(); sel.filter((r) => r.m && r.m[m] && !zlRep(r.spr && r.spr[m])).forEach((r) => { const k = String(r.elem||'').replace(/\s+/g,' ').trim().toLowerCase(); if(!by.has(k)) by.set(k, []); by.get(k).push(r); }); by.forEach((rows) => plan.push({m, rows, el:String(rows[0].elem||'').trim()})); });
+    const plan = []; ZL_METS.forEach((m) => { const by = new Map(); sel.filter((r) => r.m && r.m[m] && !r.bez && !zlRep(r.spr && r.spr[m])).forEach((r) => { const k = String(r.elem||'').replace(/\s+/g,' ').trim().toLowerCase(); if(!by.has(k)) by.set(k, []); by.get(k).push(r); }); by.forEach((rows) => plan.push({m, rows, el:String(rows[0].elem||'').trim()})); });
     if(!plan.length){ say(sel.length ? 'Zaznaczone złącza mają już sprawozdania albo nie mają zaznaczonej metody (kolumny VT…RT).' : 'Zaznacz złącza (pierwsza kolumna) – muszą mieć numer.', true); return; }
     if(!confirm('Utworzyć szkice sprawozdań?\n\n'+plan.map((p) => '• '+p.m+(p.el ? ' – '+p.el : '')+': '+p.rows.length+' złączy ('+p.rows.slice(0,8).map((r) => r.nr).join(', ')+(p.rows.length>8 ? ' …' : '')+')').join('\n'))) return;
     busy(true); const made = [];
