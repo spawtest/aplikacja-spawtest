@@ -3558,7 +3558,7 @@ function bRpPages(rec, d, cut){
       const it = ch[k];
       const NC = GEN ? GEN.cw.length : 9;
       if(!it){ h += '<tr class="rr">'+'<td></td>'.repeat(NC)+'</tr>'; continue; }
-      if(it.xxs){ h += '<tr class="rr"><td></td><td class="b">'+(GEN ? GEN.xx : 'xxx')+'</td>'+'<td></td>'.repeat(NC-2)+'</tr>'; continue; }
+      if(it.xxs){ h += '<tr class="rr"><td></td><td class="b">'+eh(bXX(d, rec))+'</td>'+'<td></td>'.repeat(NC-2)+'</tr>'; continue; }
       const r = it.r; if(GEN && GEN.ht){ const pr = k>0 && ch[k-1] ? ch[k-1].r : null, same = pr && !pr.sr && !r.sr && String(pr.nr||'')===String(r.nr||'') && String(r.nr||'')!=='';
         h += r.sr ? '<tr class="rr"><td></td><td></td><td class="b">Średnia</td>'+HT_K.map((c) => '<td class="b">'+eh(r[c]||'')+'</td>').join('')+'<td class="b">'+eh(r.wynik||'')+'</td></tr>'
           : '<tr class="rr"><td>'+(htLp.get(r) || '')+'</td><td class="b">'+(same ? '"' : eh(r.nr||''))+'</td><td>'+eh(same && (!r.wym || r.wym==='-') ? '-' : (r.wym||''))+'</td>'+HT_K.map((c) => '<td>'+eh(r[c]||'')+'</td>').join('')+'<td>'+eh(r.wynik||'')+'</td></tr>'; continue; }
@@ -3577,6 +3577,9 @@ function bFit(host){
   host.querySelectorAll('.rp .v, .rp .vs').forEach((el) => { let pt = el.classList.contains('vx') ? 7 : 9; el.style.fontSize = pt+'pt'; let n = 0; while(n++<30 && pt>5 && (el.scrollHeight>el.clientHeight+1 || el.scrollWidth>el.clientWidth+1)){ pt -= .3; el.style.fontSize = pt.toFixed(1)+'pt'; } });
 }
 // strony bez ucinania stopki: gdy treść nie mieści się na A4 (dodatkowe wiersze nagłówka, korekta), zmniejsza liczbę wierszy wyników na stronie
+function bXX(d, rec){ // koniec wyników: x + inicjały autora sprawozdania (np. xkb, xjs); autor zapisywany przez serwer przy utworzeniu (wymóg użytkownika 31.12.2026)
+  const nm = String(d.autor || (!(rec && rec.id) && SES && SES.me ? [SES.me.i, SES.me.n].join(' ') : '')).trim(), w = nm.split(/\s+/).filter(Boolean);
+  return w.length>=2 ? 'x'+w.map((x) => x[0].toLowerCase()).join('') : 'xxx'; }
 function bRpCut(rec, d){
   const t = document.createElement('div'); t.style.cssText = 'position:absolute;left:-99999px;top:0;width:210mm;visibility:hidden'; document.body.appendChild(t);
   try{
