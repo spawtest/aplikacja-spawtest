@@ -2304,7 +2304,7 @@ async function poRead(g){
 // zatwierdzenie z rejestru, bez otwierania sprawozdania: te same pytania i kroki co w oknie sprawozdania
 async function bQuickApprove(r){
   const d = Object.assign(bNewDane({}), bDane(r)); if(!Array.isArray(d.rows)) d.rows = []; const KOR = !!r.numer, today = new Date().toISOString().slice(0,10);
-  const PODP = 'Zatwierdzając potwierdzasz, że badanie wykonał(a): '+(d.wykonawca||'—')+(d.ocen ? ', ocenił(a): '+d.ocen : '')+'. Ich podpisy (jeśli są w aplikacji) zostaną wstawione na sprawozdanie; zapisze się, kto i kiedy zatwierdził.';
+  const PODP = 'Zatwierdzając potwierdzasz, że badanie wykonał(a): '+(d.wykonawca||'—')+(d.ocen ? ', ocenił(a): '+d.ocen : '')+'. Ich podpisy (jeśli są w aplikacji) zostaną wstawione na sprawozdanie. Jako zatwierdzający wpiszesz się Ty; zapisze się, kto i kiedy zatwierdził.';
   const w = bWarn(d), head = (String(r.klient||'').split('\n')[0]+' – '+(r.element||'')).trim();
   if(!confirm(head+'\n\n'+PODP+'\n\n'+(w.length ? 'Do sprawdzenia:\n– '+w.join('\n– ')+'\n\nZatwierdzić mimo to?' : KOR ? 'Zatwierdzić korektę nr '+(d.korekta||1)+' sprawozdania '+r.numer+'? Numer bez zmian, data wydania = dzisiaj.' : 'Zatwierdzić sprawozdanie? Zostanie nadany kolejny numer, a dane zostaną zablokowane.'))) return;
   const say = (t, err) => { const m = $('badmsg'); if(m){ m.textContent = t; m.className = 'msg'+(err ? ' err' : ''); } else setMsg(t, !!err); };
@@ -2357,6 +2357,7 @@ function drawBad(){
     if(ok && !man && bCanZat()) mk('✎ Korekta', async () => { if(await bUnlock(r.id)) openBadEdit(r.id); });
     if(!man && r.status==='Do zatwierdzenia' && bCanZat()) mk('✓ Zatwierdź', () => bQuickApprove(r));
     if(r.plik_zlecenia) mk('Zlecenie', () => openDoc((r.numer||'Zlecenie')+' – '+(r.klient||'').split('\n')[0], [{label:'zlecenie', id:r.plik_zlecenia, bad:true}], 0));
+    if(ok && !man) mk('🖨 Bez podpisów', () => bPrint(r, Object.assign(bNewDane({metoda:r.metoda}), bDane(r)), null, true));
     if(r.plik_sprawozdania) mk('PDF', () => openDoc(r.numer||'Sprawozdanie', [{label:'sprawozdanie', id:r.plik_sprawozdania, bad:true}], 0));
     { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = '🗑'; b.title = 'Usuń z rejestru'; b.onclick = () => bDelete(r.id); ta.appendChild(b); }
     tr.appendChild(ta); body.appendChild(tr);
@@ -2496,7 +2497,7 @@ function newRow(nr, wym, ocena){ return {nr:String(nr), wym:wym||'-', wada:'-', 
 function bNewDaneMT(f){
   const s = bVarFor('MT', bSettingsMT(), f), d = s.def, z = s.srodki.filter((x) => x.def)[0] || s.srodki[0], n = s.normy.filter((x) => x.def)[0] || s.normy[0];
   const kn = String(f.klient_nazwa || f.klient || '').split('\n')[0], kz = bKlient(kn);
-  const dane = {metoda:'MT', klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:B_ZATW[0].osoba, zatw_stan:B_ZATW[0].stan, zatw_upr:bZUpr(B_ZATW[0].osoba, 'MT'),
+  const dane = {metoda:'MT', klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:'', zatw_stan:'', zatw_upr:'',
     nr_zlecenia:f.nr_zlecenia||'', data_zlecenia:f.data_zlecenia||'', obiekt:f.obiekt||'', element:f.element||'', miejsce:f.miejsce||'', kontakt:f.kontakt||'',
     material:f.material||d.material, spoiwo:f.spoiwo||bWps(d.spoiwo), metoda_spawania:f.metoda_spawania||bWps(d.metoda_spawania), obrobka:d.obrobka, rodzaj_zlacza:f.rodzaj_zlacza||d.rodzaj_zlacza,
     sposob_magn:d.sposob_magn, prad:d.prad, srodki:z ? z.t : '', defektoskop:'', miernik_pola:'', lampa_uv:d.lampa_uv, oswietlenie_uv:d.oswietlenie_uv, normy:n.t, poziom:f.poziom||d.poziom, wizualne:d.wizualne,
@@ -2507,7 +2508,7 @@ function bNewDaneMT(f){
 function bNewDaneVT(f){
   const s = bVarFor('VT', bSettingsVT(), f), d = s.def, n = s.normy.filter((x) => x.def)[0] || s.normy[0];
   const kn = String(f.klient_nazwa || f.klient || '').split('\n')[0], kz = bKlient(kn);
-  const dane = {metoda:'VT', klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:B_ZATW[0].osoba, zatw_stan:B_ZATW[0].stan, zatw_upr:bZUpr(B_ZATW[0].osoba, 'VT'),
+  const dane = {metoda:'VT', klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:'', zatw_stan:'', zatw_upr:'',
     nr_zlecenia:f.nr_zlecenia||'', data_zlecenia:f.data_zlecenia||'', obiekt:f.obiekt||'', element:f.element||'', miejsce:f.miejsce||'', kontakt:f.kontakt||'',
     material:f.material||d.material, spoiwo:f.spoiwo||bWps(d.spoiwo), metoda_spawania:f.metoda_spawania||bWps(d.metoda_spawania), zakres:d.zakres, rodzaj_zlacza:f.rodzaj_zlacza||d.rodzaj_zlacza,
     normy:n.t, poziom:f.poziom||d.poziom, sprzet:d.sprzet, temp_o:d.temp, temp_ob:d.temp, pirometr:'', oswietlenie:d.oswietlenie, luksomierz:'', data_badania:'', data_wydania:'', wykonawca:'', wykonawca_upr:'', rows:[]};
@@ -2522,7 +2523,7 @@ function bNewDane0(f){
   if(f && f.metoda==='VT') return bNewDaneVT(f);
   if(f && BGEN[f.metoda]) return bNewDaneGen(f.metoda, f);
   const s = bVarFor('PT', bSettings(), f), d = s.def, z = s.sety.filter((x) => x.def)[0] || s.sety[0], n = s.normy.filter((x) => x.def)[0] || s.normy[0];
-  const kn = String(f.klient_nazwa || f.klient || '').split('\n')[0], kz = bKlient(kn), dane = {metoda:'PT', klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:B_ZATW[0].osoba, zatw_stan:B_ZATW[0].stan, zatw_upr:bZUpr(B_ZATW[0].osoba, 'PT'), luksomierz:'', pirometr:'', metoda_spawania:f.metoda_spawania||'', data_wydania:'', nr_zlecenia:f.nr_zlecenia||'', data_zlecenia:f.data_zlecenia||'', obiekt:f.obiekt||'', element:f.element||'', miejsce:f.miejsce||'', kontakt:f.kontakt||'',
+  const kn = String(f.klient_nazwa || f.klient || '').split('\n')[0], kz = bKlient(kn), dane = {metoda:'PT', klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:'', zatw_stan:'', zatw_upr:'', luksomierz:'', pirometr:'', metoda_spawania:f.metoda_spawania||'', data_wydania:'', nr_zlecenia:f.nr_zlecenia||'', data_zlecenia:f.data_zlecenia||'', obiekt:f.obiekt||'', element:f.element||'', miejsce:f.miejsce||'', kontakt:f.kontakt||'',
     material:f.material||d.material, spoiwo:f.spoiwo||bWps(d.spoiwo), metoda_spawania:f.metoda_spawania||bWps(d.metoda_spawania), stan_pow:d.stan_pow, zakres:d.zakres, obrobka:d.obrobka, zestaw:z.n, penetrant:z.penetrant, wywolywacz:z.wywolywacz, zmywacz:z.zmywacz,
     czas_wnik:d.czas_wnik, czas_wyw:d.czas_wyw, normy:n.t, poziom:f.poziom||d.poziom, sprzet:d.sprzet, temp_o:d.temp, temp_ob:d.temp, faza:d.faza, oswietlenie:d.oswietlenie, data_badania:'', wykonawca:'', wykonawca_upr:'', rows:[]};
   if(f.joints){ f.joints.forEach((j) => { const r = newRow(j.nr, j.wym||'-', dane.poziom); if(j.uw) r.uw = j.uw; dane.rows.push(r); }); } else { const dl = f.dl||[]; for(let i=0;i<(f.zlaczy||0);i++) dane.rows.push(newRow(i+1, dl[i] ? 'dł. '+dl[i]+' mm' : '-', dane.poziom)); }
@@ -2653,7 +2654,7 @@ function bWarnGen(d){
   [['defektoskop'],['glowica'],['wzorzec'],['aparat']].forEach(([k]) => { if(!d[k]) return; const e = eqList(/./).filter((x) => x.base===d[k])[0]; if(e && e.exp) w.push('przeterminowane wzorcowanie/kontrola: '+d[k]+' ('+e.termin+')'); });
   if(d.pirometr){ const e = eqList(/pirometr/i).filter((x) => x.base===d.pirometr)[0]; if(e && e.exp) w.push('przeterminowane wzorcowanie pirometru ('+e.termin+')'); }
   if(d.data_badania && d.data_wydania && d.data_wydania < d.data_badania) w.push('data wydania wcześniejsza niż data badania');
-  if(!String(d.zatw_upr||'').trim()) w.push('brak numeru uprawnienia zatwierdzającego');
+  if(d.zatw && !String(d.zatw_upr||'').trim()) w.push('brak numeru uprawnienia zatwierdzającego');
   if(!String(d.wykonawca||'').trim()) w.push('brak wykonawcy badania');
   if(!(d.rows||[]).length) w.push('brak wyników badania (tabela złączy jest pusta)');
   return w.filter((x, i, ar) => ar.indexOf(x)===i);
@@ -2665,7 +2666,7 @@ function bWarnVT(d){
   [['luksomierz','luksomierza',/luksomierz|miernik światła/i],['pirometr','pirometru',/pirometr/i]].forEach(([k, nm, re]) => { if(!d[k]) return; const e = eqList(re).filter((x) => x.base===d[k])[0]; if(e && e.exp) w.push('przeterminowane wzorcowanie '+nm+' ('+e.termin+')'); });
   (d.rows||[]).forEach((r, i) => { if(r.wynik==='A' && r.wada && r.wada!=='-' && String(r.wymiar||'-')!=='-') w.push('poz. '+(i+1)+': wykryto niezgodność, a wynik A – sprawdź ocenę'); });
   if(d.data_badania && d.data_wydania && d.data_wydania < d.data_badania) w.push('data wydania wcześniejsza niż data badania');
-  if(!String(d.zatw_upr||'').trim()) w.push('brak numeru uprawnienia zatwierdzającego');
+  if(d.zatw && !String(d.zatw_upr||'').trim()) w.push('brak numeru uprawnienia zatwierdzającego');
   if(!String(d.wykonawca||'').trim()) w.push('brak wykonawcy badania');
   if(!(d.rows||[]).length) w.push('brak wyników badania (tabela złączy jest pusta)');
   return w.filter((x, i, a) => a.indexOf(x)===i);
@@ -2971,7 +2972,7 @@ function bSettingsGen(m){ const s = bSettings(), G = BGEN[m], k = m.toLowerCase(
 function bNewDaneGen(m, f){
   const G = BGEN[m], s = bVarFor(m, bSettingsGen(m), f), d = s.def, n = s.normy.filter((x) => x.def)[0] || s.normy[0];
   const kn = String(f.klient_nazwa || f.klient || '').split('\n')[0], kz = bKlient(kn);
-  const dane = {metoda:m, klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:B_ZATW[0].osoba, zatw_stan:B_ZATW[0].stan, zatw_upr:bZUpr(B_ZATW[0].osoba, m),
+  const dane = {metoda:m, klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:'', zatw_stan:'', zatw_upr:'',
     nr_zlecenia:f.nr_zlecenia||'', data_zlecenia:f.data_zlecenia||'', obiekt:f.obiekt||'', element:f.element||'', miejsce:f.miejsce||'', kontakt:f.kontakt||'', normy:n.t, temp_o:d.temp, temp_ob:d.temp, pirometr:'',
     data_badania:'', data_wydania:'', wykonawca:'', wykonawca_upr:'', wykonawca2:'', ocen:'', ocen_upr:'', rows:[]};
   G.defKeys.forEach((k) => { dane[k] = d[k]==null ? '' : d[k]; });
@@ -3032,7 +3033,7 @@ async function bSigLoad(rec){ BSIG = {}; if(!rec || !rec.id || !SCRIPT_URL) retu
 function bSigName(a, b){ const f = (x) => String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').split(/[^a-z0-9-]+/).filter(Boolean); const w = f(b), s = f(a); return s.length>=2 && s.every((x) => w.includes(x)); }
 const B_SIG_SKALA = {'rafal strzalkowski': 2/3}; // wielkość skanu podpisu danej osoby (wymóg użytkownika 30.12.2026: Strzałkowski mniejszy o 1/3)
 function bSigImg(rola, name, css, h){ const s = BSIG[rola]; if(!s || !s.img || !bSigName(s.kto, name)) return ''; h = h || 12; const k = B_SIG_SKALA[String(s.kto||name||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/\s+/).filter(Boolean).sort().join(' ')] || 1; return '<div style="position:absolute;'+css+';text-align:center;pointer-events:none;z-index:2"><img src="'+s.img+'" alt="" style="height:'+(h*k).toFixed(1)+'mm;margin-top:'+(h*(1-k)/2).toFixed(1)+'mm;max-width:'+(42*k).toFixed(1)+'mm;object-fit:contain"></div>'; } // podpis wyśrodkowany pod imieniem i nazwiskiem
-function bZatCell(d, def, H){ H = H || 23; const nm = d.zatw || def.kierownik, up = String(d.zatw ? d.zatw_upr : (B_ZATW[0].osoba===def.kierownik ? B_ZATW[0].upr : def.kierownik_upr)||'').replace(/^\((.*)\)$/, '$1').trim();
+function bZatCell(d, def, H){ H = H || 23; const nm = d._zok ? (d.zatw || def.kierownik || '') : '', up = nm ? String(d.zatw_upr || bZUpr(nm, d.metoda) || '').replace(/^\((.*)\)$/, '$1').trim() : ''; // przed zatwierdzeniem pole puste (wymóg użytkownika 31.12.2026)
   const l = (pl, en) => '<div class="l">'+pl+'<i>'+en+'</i></div>';
   return '<td style="position:relative;vertical-align:top"><div style="position:absolute;left:1mm;top:1mm">'+l('Zatwierdził:','Approved by:')+l('Podpis:','Signature:')+'</div>'+bSigImg('zat', nm, 'left:18mm;right:1mm;top:1mm', H-7)+'<div style="position:absolute;left:18mm;right:1mm;bottom:1.2mm;text-align:center;font:bold 9.5pt Arial;line-height:1.25">'+eh(nm)+(up ? '<br>'+eh(up) : '')+'</div></td>'; }
 function bRtFoot(d, def){
@@ -3040,6 +3041,11 @@ function bRtFoot(d, def){
   return '<table><colgroup><col style="width:36%"><col style="width:36%"><col style="width:28%"></colgroup><tr style="height:'+H+'mm">'+bZatCell(d, def, H)
    + '<td style="position:relative;vertical-align:top"><div style="position:absolute;left:1mm;top:1mm">'+l('Badania oceniał:','Evaluation:')+'</div><div style="position:absolute;left:1mm;bottom:1mm">'+l('Podpis:','Signature:')+l('Nr uprawnienia:','Certification no:')+'</div>'+bSigImg('ocen', d.ocen, 'left:22mm;right:1mm;top:1mm', H-7)+'<div style="position:absolute;left:22mm;right:1mm;bottom:1.2mm;text-align:center;font:bold 9.5pt Arial;line-height:1.25">'+eh(d.ocen||'')+(d.ocen_upr ? '<br>'+eh(d.ocen_upr) : '')+'</div></td>'
    + '<td style="position:relative;vertical-align:top"><div style="position:absolute;left:1mm;top:1mm">'+l('Badania wykonał:','Examined by:')+'</div>'+'<div style="position:absolute;left:1mm;right:1mm;top:'+(d.wykonawca2 ? 6.4 : 7.5)+'mm;text-align:center;font:bold '+(d.wykonawca2 ? 9 : 9.5)+'pt Arial;line-height:1.1">'+eh(d.wykonawca||'')+(d.wykonawca_upr ? '<br>'+eh(d.wykonawca_upr) : '')+(d.wykonawca2 ? '<div style="margin-top:0.8mm">'+eh(d.wykonawca2)+'</div>' : '')+'</div></td></tr></table>';
+}
+function bStdFoot(d, def){ // PT, MT, VT, UT – układ jak w RT (wymóg użytkownika 31.12.2026): etykiety po lewej, nazwisko i uprawnienia na dole, podpis nad nimi
+  const H = 18, l = (pl, en) => '<div class="l">'+pl+'<i>'+en+'</i></div>';
+  return '<table><colgroup><col style="width:50%"><col style="width:50%"></colgroup><tr style="height:'+H+'mm">'+bZatCell(d, def, H)
+   + '<td style="position:relative;vertical-align:top"><div style="position:absolute;left:1mm;top:1mm">'+l('Badania wykonał:','Examined by:')+'</div><div style="position:absolute;left:1mm;bottom:1mm">'+l('Podpis:','Signature:')+l('Nr uprawnienia:','Certification no:')+'</div>'+bSigImg('wyk', d.wykonawca, 'left:24mm;right:1mm;top:1mm', H-7)+'<div style="position:absolute;left:24mm;right:1mm;bottom:1.2mm;text-align:center;font:bold 9.5pt Arial;line-height:1.25">'+eh(d.wykonawca||'')+(d.wykonawca_upr ? '<br>'+eh(d.wykonawca_upr) : '')+'</div></td></tr></table>';
 }
 function bUtFig(d){
   const on = (s) => new Set(String(s||'').split(/[,;\s]+/).map((x) => parseInt(x,10)).filter((x) => x>0)), W = on(d.poz_wzd), P = on(d.poz_pop);
@@ -3075,7 +3081,7 @@ function bWarnMT(d){
   const today = new Date().toISOString().slice(0,10);
   [['defektoskop','defektoskopu',/defektoskop magnetyczny/i],['miernik_pola','miernika pola magnetycznego',/miernik pola magnetycznego/i],['luksomierz','luksomierza',/luksomierz|miernik światła/i],['pirometr','pirometru',/pirometr/i]].forEach(([k, nm, re]) => { if(!d[k]) return; const e = eqList(re).filter((x) => x.base===d[k])[0]; if(e && e.exp) w.push('przeterminowane sprawdzenie/wzorcowanie '+nm+' ('+e.termin+')'); });
   if(d.data_badania && d.data_wydania && d.data_wydania < d.data_badania) w.push('data wydania wcześniejsza niż data badania');
-  if(!String(d.zatw_upr||'').trim()) w.push('brak numeru uprawnienia zatwierdzającego');
+  if(d.zatw && !String(d.zatw_upr||'').trim()) w.push('brak numeru uprawnienia zatwierdzającego');
   if(!String(d.wykonawca||'').trim()) w.push('brak wykonawcy badania');
   if(!(d.rows||[]).length) w.push('brak wyników badania (tabela złączy jest pusta)');
   return w.filter((x, i, a) => a.indexOf(x)===i);
@@ -3092,7 +3098,7 @@ function bWarn0(d){
   [d.temp_o, d.temp_ob].forEach((t) => { if(t!=='' && t!=null && (n(t)<10 || n(t)>50)) w.push('temperatura '+t+' °C poza zakresem 10–50 °C (wymaga PN-EN ISO 3452-5/-6)'); });
   [['luksomierz','luksomierza'],['pirometr','pirometru']].forEach(([k, nm]) => { if(!d[k]) return; const e = eqList(k==='pirometr' ? /pirometr/i : /luksomierz|miernik światła/i).filter((x) => x.base===d[k])[0]; if(e && e.exp) w.push('przeterminowane wzorcowanie '+nm+' ('+e.termin+')'); });
   if(d.data_badania && d.data_wydania && d.data_wydania < d.data_badania) w.push('data wydania wcześniejsza niż data badania');
-  if(!String(d.zatw_upr||'').trim()) w.push('brak numeru uprawnienia zatwierdzającego');
+  if(d.zatw && !String(d.zatw_upr||'').trim()) w.push('brak numeru uprawnienia zatwierdzającego');
   if(!String(d.wykonawca||'').trim()) w.push('brak wykonawcy badania');
   if(!(d.rows||[]).length) w.push('brak wyników badania (tabela złączy jest pusta)');
   return w.filter((x, i, a) => a.indexOf(x)===i);
@@ -3197,7 +3203,7 @@ function openBadEdit(id, note){
   }
   const wk = $d('#bdwk'); wk.add(new Option('— wybierz —','')); pers.forEach((p) => wk.add(new Option(p.osoba+' ('+p.upr+')', p.osoba)));
   if(d.wykonawca && ![...wk.options].some((o) => o.value===d.wykonawca)) wk.add(new Option(d.wykonawca, d.wykonawca)); wk.value = d.wykonawca||''; wk.disabled = ok;
-  if(!d.zatw){ d.zatw = B_ZATW[0].osoba; d.zatw_stan = B_ZATW[0].stan; d.zatw_upr = bZUpr(d.zatw, d.metoda); } else if(!ok){ const z0 = B_ZATW.filter((x) => x.osoba===d.zatw)[0]; if(z0 && d.zatw_stan==='Kierownik Laboratorium'){ d.zatw_stan = ''; d.zatw_upr = z0.upr; } } // szkice sprzed 30.12 – nowy zapis zatwierdzającego
+  if(!ok){ d.zatw = ''; d.zatw_upr = ''; d.zatw_stan = ''; ['#bdzt','#bdzu','#bdzs'].forEach((q) => { const l = $d(q).closest('label'); if(l) l.hidden = true; }); const zi = document.createElement('p'); zi.className = 'msg'; zi.style.gridColumn = '1/-1'; zi.textContent = 'Zatwierdzający wpisze się sam przy zatwierdzeniu w rejestrze: Krzysztof Basiewicz albo Jacek Sobolewski (osoba, która kliknie „Zatwierdź”). Do tego czasu sprawozdanie czeka w rejestrze ze statusem „Do zatwierdzenia”.'; const lb0 = $d('#bdzt').closest('label'); if(lb0) lb0.parentNode.appendChild(zi); } else if(false){ const z0 = B_ZATW.filter((x) => x.osoba===d.zatw)[0]; if(z0 && d.zatw_stan==='Kierownik Laboratorium'){ d.zatw_stan = ''; d.zatw_upr = z0.upr; } } // szkice sprzed 30.12 – nowy zapis zatwierdzającego
   const zt = $d('#bdzt'), zu = $d('#bdzu'), zst = $d('#bdzs'); B_ZATW.forEach((z) => zt.add(new Option(z.osoba, z.osoba))); if(!B_ZATW.some((z) => z.osoba===d.zatw)) zt.add(new Option(d.zatw, d.zatw)); zt.value = d.zatw; zu.value = d.zatw_upr||''; zst.add(new Option('— bez stanowiska —', '')); B_STAN.forEach((s) => zst.add(new Option(s, s))); if(d.zatw_stan && !B_STAN.includes(d.zatw_stan)) zst.add(new Option(d.zatw_stan, d.zatw_stan)); zst.value = d.zatw_stan||''; zt.disabled = zu.disabled = zst.disabled = ok;
   zt.onchange = () => { const z = B_ZATW.filter((x) => x.osoba===zt.value)[0]; d.zatw = zt.value; d.zatw_upr = bZUpr(zt.value, d.metoda); if(z) d.zatw_stan = z.stan||''; zu.value = d.zatw_upr; zst.value = d.zatw_stan; warn(); };
   zu.oninput = () => d.zatw_upr = zu.value; zst.onchange = () => d.zatw_stan = zst.value;
@@ -3281,10 +3287,11 @@ function openBadEdit(id, note){
   const curRec = () => BAD.rows.filter((r) => r.id===id)[0] || rec;
   if(!ok) mk('Zapisz roboczo', async () => { busy(true); say('Zapisuję…'); try{ await badSave('update', id, payload()); bRememberClient(d); say('Zapisano szkic.'); }catch(e){ say(e.message, true); } busy(false); });
   mk('Podgląd / drukuj', () => bPrint(Object.assign({}, curRec(), {klient:d.klient, nr_zlecenia:d.nr_zlecenia, obiekt:d.obiekt, element:d.element, data_badania:d.data_badania, data_wydania:d.data_wydania}), d, dlg));
+  if(ok) mk('🖨 Drukuj bez podpisów (oryginał do podpisu ręcznego)', () => bPrint(Object.assign({}, curRec(), {klient:d.klient, nr_zlecenia:d.nr_zlecenia, obiekt:d.obiekt, element:d.element, data_badania:d.data_badania, data_wydania:d.data_wydania}), d, dlg, true));
   const KOR = !ok && !!rec.numer;
   if(!ok && !bCanZat()){ const nz = document.createElement('span'); nz.className = 'msg'; nz.textContent = 'Zatwierdza osoba z prawem zatwierdzania.'; nz.style.alignSelf = 'center'; btns.appendChild(nz); }
   if(!ok && bCanZat()) mk(KOR ? 'Zatwierdź korektę i wygeneruj sprawozdanie' : 'Zatwierdź i wygeneruj sprawozdanie', async () => {
-    const PODP = '\n\nZatwierdzając potwierdzasz, że badanie wykonał(a): '+(d.wykonawca||'—')+(d.ocen ? ', ocenił(a): '+d.ocen : '')+'. Ich podpisy (jeśli są w aplikacji) zostaną wstawione na sprawozdanie; zapisze się, kto i kiedy zatwierdził.';
+    const PODP = '\n\nZatwierdzając potwierdzasz, że badanie wykonał(a): '+(d.wykonawca||'—')+(d.ocen ? ', ocenił(a): '+d.ocen : '')+'. Ich podpisy (jeśli są w aplikacji) zostaną wstawione na sprawozdanie. Jako zatwierdzający wpiszesz się Ty; zapisze się, kto i kiedy zatwierdził.';
     const w = bWarn(d); if(w.length && !confirm(PODP.slice(2)+'\n\n'+'Do sprawdzenia:\n– '+w.join('\n– ')+'\n\nZatwierdzić mimo to? Po zatwierdzeniu '+(KOR ? 'dane zostaną zablokowane.' : 'nadawany jest numer sprawozdania i danych nie można już zmienić.'))) return;
     if(!w.length && !confirm(PODP.slice(2)+'\n\n'+(KOR ? 'Zatwierdzić korektę nr '+(d.korekta||1)+' sprawozdania '+rec.numer+'? Numer bez zmian, data wydania = dzisiaj.' : 'Zatwierdzić sprawozdanie? Zostanie nadany kolejny numer, a dane zostaną zablokowane.'))) return;
     if(KOR) d.data_wydania = new Date().toISOString().slice(0,10);
@@ -3328,6 +3335,7 @@ function bExtraRow(d, MET, cc){ const A = bExtraList(MET), n = Math.ceil(A.lengt
 function bRpPages(rec, d, cut){
   cut = cut || 0;
   if((d.metoda||rec.metoda)==='RT'){ const q = bRtIqiReq(d); if(q) d = Object.assign({}, d, {iqi_wym:q}); }
+  d = Object.assign({}, d, {_zok: rec.status==='Zatwierdzone' || d.reczny===true || !!d.zatwierdzil});
   const MET = ['MT','VT','UT','RT'].includes(d.metoda||rec.metoda) ? (d.metoda||rec.metoda) : 'PT', MT = MET==='MT', VT = MET==='VT', GEN = BGEN[MET] || null, C1 = Math.max(1, (GEN ? GEN.cap1 : BCAP1) - cut), CN = Math.max(1, BCAPN - cut);
   const s = bSettings(), def = s.def, num = rec.numer || '', logo = B_LOGO, badge = B_BADGE;
   const items = d.rows.map((r) => ({r})).concat([{xxs:true}]);
@@ -3404,8 +3412,7 @@ function bRpPages(rec, d, cut){
         h += '<tr class="rr"><td>'+(start+k+1)+'</td>'+GEN.ck.map((c) => { let v = r[c]==null ? '' : String(r[c]); if((c==='nr' || c==='wym') && same) v = '"'; if(c==='wad' && !v.trim()) v = '-'; return '<td'+(c==='nr' ? ' class="b"' : '')+'>'+eh(v)+'</td>'; }).join('')+'</tr>'; continue; } h += '<tr class="rr"><td>'+(start+k+1)+'</td><td class="b">'+eh(r.nr)+'</td><td>'+eh(r.wym)+'</td><td>'+eh(r.wada)+'</td><td>'+eh(r.wymiar)+'</td><td>'+eh(r.ocena)+'</td><td>'+eh(r.wynik)+'</td><td>'+eh(r.lok)+'</td><td>'+eh(r.uw)+'</td></tr>';
     }
     h += '</tbody></table>';
-    { if(GEN && GEN.eval) h += bRtFoot(d, def); else h += '<table><colgroup><col style="width:52%"><col style="width:48%"></colgroup><tr style="height:23mm">'+bZatCell(d, def)
-      + '<td style="position:relative">'+bSigImg('wyk', d.wykonawca, 'left:28mm;right:1mm;top:6mm', 11)+'<div style="display:flex;gap:3mm"><div class="l" style="width:25mm">Badania wykonał:<i>Examined by:</i><br>Podpis:<i>Signature:</i></div><div style="font:bold 9pt Arial;padding-top:1mm;text-align:center;flex:1">'+eh(d.wykonawca)+'</div></div><div style="display:flex;gap:3mm;margin-top:8.5mm"><div class="l" style="width:25mm">Nr uprawnienia:<i>Certification no:</i></div><div style="font:bold 8.6pt Arial;flex:1;text-align:center">'+eh(d.wykonawca_upr)+'</div></div></td></tr></table>';
+    { h += GEN && GEN.eval ? bRtFoot(d, def) : bStdFoot(d, def);
     h += '<div class="foot"><div><b>UWAGI</b> (REMARKS):<br>1. Wyniki badań odnoszą się wyłącznie do zbadanych obiektów. (The results relate only to the items examined.)<br>2. Bez zgody Laboratorium sprawozdanie nie może być powielane inaczej, jak tylko w całości. (Without the approval of the Laboratory the report shall not be reproduced except in full.)<br>&nbsp;&nbsp;&nbsp;Copyright: Workshop Laboratory by SPAWTEST sp. z o.o.<br>3. Sprawozdanie wydawane jest w dwóch jednakowych egzemplarzach (1 × Laboratorium; 1 × klient). (Issued in two identical copies: 1 × Laboratory, 1 × customer.)<br>4. Stwierdzenie zgodności (A/NA) podano z zastosowaniem zasady prostej akceptacji wg ILAC-G8:09/2019, bez pasma ochronnego. (Statement of conformity (A/NA) given using the simple acceptance decision rule acc. to ILAC-G8:09/2019, without a guard band.)<br>5. * Informacje dostarczone przez klienta. (* Information provided by the customer.)</div><div><b>LEGENDA</b> (Legend):<br>'+(GEN ? GEN.legend : '¹ A – Zaakceptowany (acceptable)<br>&nbsp;&nbsp;&nbsp;NA – Nieakceptowalny (Not acceptable)')+(VT||GEN ? '' : '<br>² ')+(VT||GEN ? '' : MT ? 'L-liniowa (linear indication); nL-nieliniowa (non-linear indication)' : 'L-liniowa (linear); nL-nieliniowa (non-linear)<br>³ BG-bardzo gładka (very smooth); G-gładka (smooth); Z-zwykła (ordinary)')+'</div></div>'; }
     if(d.test) h += '<div style="position:absolute;left:0;right:0;top:40%;text-align:center;transform:rotate(-30deg);font:bold 34pt Arial;color:rgba(200,0,0,.28);pointer-events:none;z-index:5">SPRAWOZDANIE TESTOWE<br>NIEWAŻNE</div>';
     pg.innerHTML = h; if(d.test) pg.style.position = 'relative'; return pg;
@@ -3427,8 +3434,8 @@ function bRpCut(rec, d){
     return 16;
   } finally { t.remove(); }
 }
-async function bPrint(rec, d, dlg){
-  await bSigLoad(rec);
+async function bPrint(rec, d, dlg, nosig){ // nosig: oryginał do podpisu ręcznego – nazwiska bez skanów podpisów (wymóg użytkownika 31.12.2026)
+  await bSigLoad(rec); if(nosig) BSIG = {};
   const host = $('pages'); host.replaceChildren(); bRpPages(rec, d, bRpCut(rec, d)).forEach((p) => host.appendChild(p));
   setPageSize('portrait');
   const imgs = Array.from(host.querySelectorAll('img'));
