@@ -1872,7 +1872,7 @@ function oxTable(sh){
 }
 /* zlecenia TERBUD (Excel „ZLECENIE NA WYKONANIE BADAŃ Nr …”): kolumny Nazwa / nr rysunku, NR SPOINY, Wymiary, Materiał, Spawacz, Poz akcept, Spoiwo, Metoda spawania, Szkic spoiny, Obróbka cieplna, Uwagi / Rodzaj badania, Lokalizacja */
 const TB_KRYT = (v) => { const x = String(v||'').trim().toLowerCase(); return ({'1':'B','2':'C','3':'D','2x':'B','3x':'C'})[x] || (/^[bcd]$/.test(x) ? x.toUpperCase() : ''); };
-const TB_WYM = (v) => { const t = String(v||'').replace(/\s+/g, ' ').trim(), m = /L\s*=\s*([\d.,]+).*?(?:[≠#]|g\s*=?)\s*([\d.,]+)/i.exec(t); return m ? 'L = '+m[1]+', g = '+m[2] : t; };
+const TB_WYM = (v) => { const t = String(v||'').replace(/\s+/g, ' ').trim(), m = /L\s*=\s*([\d.,]+).*?(?:[≠#]|g\s*=?)\s*([\d.,]+)/i.exec(t); return m ? 'L='+m[1]+' x '+m[2] : t; }; // format wymiaru blach: L=500 x 8 (wymóg użytkownika 31.12.2026)
 function parseOrderTBX(sheets){
   for(const sh of sheets){
     const C = (r, c) => sh.cells[oxL(c)+r], all = [];
@@ -2531,7 +2531,7 @@ function bNewDane0(f){
   const kn = String(f.klient_nazwa || f.klient || '').split('\n')[0], kz = bKlient(kn), dane = {metoda:'PT', klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:'', zatw_stan:'', zatw_upr:'', luksomierz:'', pirometr:'', metoda_spawania:f.metoda_spawania||'', data_wydania:'', nr_zlecenia:f.nr_zlecenia||'', data_zlecenia:f.data_zlecenia||'', obiekt:f.obiekt||'', element:f.element||'', miejsce:f.miejsce||'', kontakt:f.kontakt||'',
     material:f.material||d.material, spoiwo:f.spoiwo||bWps(d.spoiwo), metoda_spawania:f.metoda_spawania||bWps(d.metoda_spawania), stan_pow:d.stan_pow, zakres:d.zakres, obrobka:d.obrobka, zestaw:z.n, penetrant:z.penetrant, wywolywacz:z.wywolywacz, zmywacz:z.zmywacz,
     czas_wnik:d.czas_wnik, czas_wyw:d.czas_wyw, normy:n.t, poziom:f.poziom||d.poziom, sprzet:d.sprzet, temp_o:d.temp, temp_ob:d.temp, faza:d.faza, oswietlenie:d.oswietlenie, data_badania:'', wykonawca:'', wykonawca_upr:'', rows:[]};
-  if(f.joints){ f.joints.forEach((j) => { const r = newRow(j.nr, j.wym||'-', dane.poziom); if(j.uw) r.uw = j.uw; dane.rows.push(r); }); } else { const dl = f.dl||[]; for(let i=0;i<(f.zlaczy||0);i++) dane.rows.push(newRow(i+1, dl[i] ? 'dł. '+dl[i]+' mm' : '-', dane.poziom)); }
+  if(f.joints){ f.joints.forEach((j) => { const r = newRow(j.nr, j.wym||'-', dane.poziom); if(j.uw) r.uw = j.uw; dane.rows.push(r); }); } else { const dl = f.dl||[]; for(let i=0;i<(f.zlaczy||0);i++) dane.rows.push(newRow(i+1, dl[i] ? 'L='+dl[i] : '-', dane.poziom)); }
   return dane;
 }
 const uniqJ = (a, sep) => [...new Set(a.map((x) => String(x||'').trim()).filter(Boolean))].join(sep||' / ');
@@ -2911,7 +2911,7 @@ function bJointDlg(d, MET, done){ // PT, MT, VT, UT – „+ wiersz” jak w RT:
   N.value = lastNr ? String(lastNr+1) : String((d.rows||[]).length+1);
   RT_ODS.forEach((v, i) => q('#bkodl').appendChild(new Option('DN '+RT_DNS[i]+' – Ø '+f1(v)+' mm ('+RT_DNI[i]+'")', f1(v))));
   const fillG = () => { const dl = q('#bkgl'); dl.replaceChildren(); rtSchFor(bNum(OD.value)).forEach((p) => dl.appendChild(new Option('Sch '+p[0]+' – '+p[1].replace('.',',')+' mm', p[1].replace('.',',')))); };
-  const wym = () => { if(T.value==='r'){ const od = bNum(OD.value), t = bNum(G.value); if(!(od>0)) return ''; return 'Ø '+f1(od)+(t>0 ? ' x '+f1(t) : ''); } const l = bNum(L.value), t = bNum(G2.value); if(!(l>0)) return ''; return 'dł. '+f1(l)+' mm'+(t>0 ? ', g = '+f1(t) : ''); };
+  const wym = () => { if(T.value==='r'){ const od = bNum(OD.value), t = bNum(G.value); if(!(od>0)) return ''; return 'Ø '+f1(od)+(t>0 ? ' x '+f1(t) : ''); } const l = bNum(L.value), t = bNum(G2.value); if(!(l>0)) return ''; return 'L='+f1(l)+(t>0 ? ' x '+f1(t) : ''); };
   const upd = () => { const b = T.value==='b'; dlg.querySelectorAll('.jkr').forEach((e) => e.hidden = b); dlg.querySelectorAll('.jkb').forEach((e) => e.hidden = !b); const w = wym(); info.className = 'msg'; info.innerHTML = w ? 'Wymiar w sprawozdaniu: <b>'+eh(w)+'</b>' : (b ? 'Wpisz długość spoiny w mm.' : 'Wybierz lub wpisz średnicę (grubość z listy Sch albo wpisana).'); };
   T.onchange = upd; OD.oninput = () => { fillG(); upd(); }; [G, L, G2].forEach((e) => e.oninput = upd); upd(); fillG();
   const add = (close) => { const w = wym(); if(!String(N.value).trim()){ info.textContent = 'Wpisz numer spoiny.'; info.className = 'msg err'; return; } if(!w){ info.textContent = T.value==='b' ? 'Wpisz długość spoiny w mm.' : 'Wpisz średnicę.'; info.className = 'msg err'; return; }
@@ -2967,7 +2967,7 @@ function bRtJointDlg(d, done){
   dlg.showModal(); (T.value ? OD : T).focus();
 }
 
-function bRtRows(d){ const out = []; (d.rows||[]).forEach((r, i) => { const mm = /^\s*([Ø⌀φ]\s*)?([\d.,]+)\s*[x×]\s*([\d.,]+)/i.exec(String(r.wym||'')) || ((g0) => g0 ? [g0[0], '', '', g0[1]] : null)(/^\s*g\s*=?\s*([\d.,]+)/i.exec(String(r.wym||''))); if(!mm) return; const t = bNum(mm[3]); if(!(t>0)) return; out.push({i, nr:r.nr||('poz. '+(i+1)), wym:r.wym, od:mm[1] ? bNum(mm[2]) : null, t}); }); return out; }
+function bRtRows(d){ const out = []; (d.rows||[]).forEach((r, i) => { const mm = /^\s*([Ø⌀φ]\s*)?([\d.,]+)\s*[x×]\s*([\d.,]+)/i.exec(String(r.wym||'')) || ((g0) => g0 ? [g0[0], '', '', g0[1]] : null)(/^\s*L\s*=\s*[\d.,]+\s*[x×]\s*([\d.,]+)/i.exec(String(r.wym||''))) || ((g0) => g0 ? [g0[0], '', '', g0[1]] : null)(/^\s*g\s*=?\s*([\d.,]+)/i.exec(String(r.wym||''))); if(!mm) return; const t = bNum(mm[3]); if(!(t>0)) return; out.push({i, nr:r.nr||('poz. '+(i+1)), wym:r.wym, od:mm[1] ? bNum(mm[2]) : null, t}); }); return out; }
 // wymagana wartość IQI (tabl. B normy PN-EN ISO 17636-1, bez odstępstw z pkt 6.9) – z parametrów: klasa badania, technika i wymiary każdej spoiny
 function bRtIqiReq(d){
   const cls = /A/i.test(d.klasa||'') ? 'A' : 'B', f1 = (v) => String(Math.round(v*100)/100).replace('.',','), res = [];
@@ -3509,9 +3509,9 @@ async function bMakePdf(rec, say){
 const ZL_METS = ['VT','PT','MT','UT','RT'];
 const zlD = (z) => { let x = {}; try{ x = JSON.parse(z.dane||'{}') || {}; }catch(e){} x.h = x.h || {}; x.rows = Array.isArray(x.rows) ? x.rows : []; return x; };
 const zlRep = (id) => id ? BAD.rows.filter((r) => r.id===id)[0] || null : null;
-const zlWym = (r) => { const f = (v) => String(v==null ? '' : v).trim(), mL = /^L\s*=?\s*([\d.,]+)/i.exec(f(r.d)); if(mL) return 'L = '+mL[1]+(f(r.g) ? ', g = '+f(r.g) : ''); return f(r.d) && f(r.g) ? 'Ø '+f(r.d)+' x '+f(r.g) : f(r.g) ? 'g = '+f(r.g) : (f(r.wym) || '-'); };
+const zlWym = (r) => { const f = (v) => String(v==null ? '' : v).trim(), mL = /^L\s*=?\s*([\d.,]+)/i.exec(f(r.d)); if(mL) return 'L='+mL[1]+(f(r.g) ? ' x '+f(r.g) : ''); return f(r.d) && f(r.g) ? 'Ø '+f(r.d)+' x '+f(r.g) : f(r.g) ? 'g = '+f(r.g) : (f(r.wym) || '-'); };
 function zlRowFromParsed(r){
-  let d = r.d || '', g = r.g || ''; { const mL = !d && /\bL\s*=\s*([\d.,]+)/i.exec(r.wym||''); if(mL){ d = 'L '+mL[1].replace('.', ','); const mg = /\bg\s*=\s*([\d.,]+)/i.exec(r.wym); if(mg && !g) g = mg[1].replace('.', ','); } } if(!d && r.wym){ const m = /([\d.,]+)\s*[x×]\s*([\d.,]+)/i.exec(r.wym); if(m){ d = m[1].replace('.',','); g = m[2].replace('.',','); } else { const m2 = /g\s*=?\s*([\d.,]+)/i.exec(r.wym); if(m2) g = m2[1].replace('.',','); } }
+  let d = r.d || '', g = r.g || ''; { const mL = !d && /\bL\s*=\s*([\d.,]+)/i.exec(r.wym||''); if(mL){ d = 'L '+mL[1].replace('.', ','); const mg = /\bg\s*=\s*([\d.,]+)/i.exec(r.wym) || /\bL\s*=\s*[\d.,]+\s*[x×]\s*([\d.,]+)/i.exec(r.wym); if(mg && !g) g = mg[1].replace('.', ','); } } if(!d && r.wym){ const m = /([\d.,]+)\s*[x×]\s*([\d.,]+)/i.exec(r.wym); if(m){ d = m[1].replace('.',','); g = m[2].replace('.',','); } else { const m2 = /g\s*=?\s*([\d.,]+)/i.exec(r.wym); if(m2) g = m2[1].replace('.',','); } }
   const mb = String(r.mbad||'').toUpperCase(), m = {}; ZL_METS.forEach((k) => { if(new RegExp('(^|[^A-Z])'+k+'([^A-Z]|$)').test(mb)) m[k] = 1; });
   return {on:true, elem:r.elem||'', nr:r.nr||'', d, g, wym:(!d && !g) ? (r.wym||'') : '', mat:r.mat||'', spoiwo:r.spoiwo||'', msp:r.msp||'', kryt:r.kryt||'', typ:r.typ||'', cecha:r.cecha||r.spawacz||'', obrobka:r.obrobka||'', uw:r.uwagi||'', m, spr:{}};
 }
