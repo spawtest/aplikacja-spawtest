@@ -2705,12 +2705,12 @@ const BGEN = {
   legend:'¹ A – Zaakceptowany (acceptable)<br>&nbsp;&nbsp;&nbsp;NA – Nieakceptowalny (Not acceptable)<br>² P – nieciągłość punktowa (point defect), L – nieciągłość liniowa (linear)',
   warn:(d,w)=>{ if(!d.poza_udt && (d.rows||[]).some((r) => { const m = /[x×]\s*(\d+(?:[.,]\d+)?)/i.exec(String(r.wym||'')); return m && parseFloat(m[1].replace(',','.'))<8; })) w.push('grubość poniżej 8 mm – badanie UT złączy jest w zakresie uznania UDT od 8 mm: zaznacz „Badanie poza zakresem uznania UDT”'); if(!String(d.defektoskop||'').trim()) w.push('brak defektoskopu'); if(!String(d.glowica||'').trim()) w.push('brak głowicy'); if(!String(d.wzorzec||'').trim()) w.push('brak wzorca'); if(String(d.wynik_mp||'').trim().toUpperCase()!=='OK') w.push('brak pozytywnego wyniku badania materiału podstawowego (pkt 9.3 procedury)'); if(!String(d.czulosc||'').trim()) w.push('nie wpisano czułości badania VR'); } },
  HT:{title:'TWARDOŚCI', ttl:'SPRAWOZDANIE Z POMIARU TWARDOŚCI', ttl2:'Hardness measurement – Examination Report No.:', cap1:11, xx:'xxx', leg3:'Przyrządy, normy i niepewność', ht:true,
-  defKeys:['material','stan_pow','zakres','sonda','obciazenie','wzorzec','niepewnosc','skala','poziom','uwagi_ht','n_pom'],
-  def:{material:'Stal węglowa', stan_pow:'Oczyszczona', zakres:'100%', sonda:'nr 6565', obciazenie:'98N', wzorzec:'NR 161-29 268HV10', niepewnosc:'±6 % wartości zmierzonej / of measured value', skala:'HV10', poziom:'Max 250HV10', uwagi_ht:'Lp. 1–5 – pomiary pojedyncze; wynik pomiaru stanowi wartość średnią z 5 pomiarów ± U (wiersz „Średnia”)\nItems 1–5 – single measurements; the result is the mean value of 5 measurements ± U (row “Średnia” – mean)', n_pom:'5', temp:'21'},
+  defKeys:['material','stan_pow','zakres','sonda','obciazenie','wzorzec','niepewnosc','skala','poziom','uwagi_ht'],
+  def:{material:'Stal węglowa', stan_pow:'Oczyszczona', zakres:'100%', sonda:'nr 6565', obciazenie:'98N', wzorzec:'NR 161-29 268HV10', niepewnosc:'±6 % wartości zmierzonej / of measured value', skala:'HV10', poziom:'Max 250HV10', uwagi_ht:'Wynik pomiaru w każdym punkcie stanowi wartość średnią z 5 pomiarów ± U\nThe result at each point is the mean value of 5 measurements ± U', temp:'21'},
   normy:'DIN 50159-1:2022-06\nPB/TW/8 z dn. 12.10.2026r.',
   f1:[['klient_nazwa','Zleceniodawca – nazwa','t s2'],['klient_ulica','Zleceniodawca – adres (ulica)','t'],['klient_miasto','Zleceniodawca – kod pocztowy i miasto','t'],['obiekt','Oznaczenie obiektu / miejsce badania','t'],['element','Nazwa badanego elementu *','t s2'],['nr_zlecenia','Nr zlecenia','t'],
       ['material','Materiał podstawowy','t'],['stan_pow','Stan powierzchni','t'],['zakres','Zakres badania','t']],
-  g3:[['twardosciomierz','Twardościomierz, typ, nr (z rejestru sprzętu lub wpisz)','eq:/twardościomierz|twardosciomierz/i s2'],['sonda','Sonda, typ, nr','t'],['obciazenie','Obciążenie','t'],['wzorzec','Wzorzec kontrolny','eq:/wzorzec.*twardo|twardo.*wzorzec/i'],['niepewnosc','Niepewność pomiaru U (k = 2) wg PB/SN/11','t s2'],['skala','Wynik pomiarów podano w skali','t'],['n_pom','Liczba pomiarów w punkcie (do średniej)','n'],['normy','Normy i dokumenty powołane','ta s2']],
+  g3:[['twardosciomierz','Twardościomierz, typ, nr (z rejestru sprzętu lub wpisz)','eq:/twardościomierz|twardosciomierz/i s2'],['sonda','Sonda, typ, nr','t'],['obciazenie','Obciążenie','t'],['wzorzec','Wzorzec kontrolny','eq:/wzorzec.*twardo|twardo.*wzorzec/i'],['niepewnosc','Niepewność pomiaru U (k = 2) wg PB/SN/11','t s2'],['skala','Wynik pomiarów podano w skali','t'],['normy','Normy i dokumenty powołane','ta s2']],
   g2:[['poziom','Kryterium akceptacji (np. Max 250HV10)','t'],'@temp',['uwagi_ht','Uwagi (komórka w nagłówku)','ta s2'],'@dates'],
   rcols:[['nr',90,'Nr próbki / spoiny'],['wym',110,'Wymiary [mm]'],['ma',70,'MR strona A'],['sa',70,'SWC A'],['sp',70,'Spoina'],['sb',70,'SWC B'],['mb',70,'MR strona B'],['wynik',60,'Wynik']],
   dash:[],
@@ -2741,8 +2741,8 @@ const BGEN = {
 };
 const HT_K = ['ma','sa','sp','sb','mb'];
 const htMax = (p) => { const m = /max\.?\s*([\d.,]+)/i.exec(String(p||'')); return m ? bNum(m[1]) : 0; };
-function htRows(nr, wym, n){ n = Math.max(1, Math.min(20, parseInt(n, 10) || 5)); const R = []; for(let i=0;i<n;i++){ const r = newRow(nr, i ? '-' : (wym||'-'), '-'); HT_K.forEach((k) => r[k] = ''); R.push(r); } const a = newRow(nr, 'Średnia', '-'); a.sr = true; HT_K.forEach((k) => a[k] = ''); R.push(a); return R; } // HT: n pomiarów pojedynczych + wiersz „Średnia”
-function htAvg(d){ // HT: wiersz „Średnia” = średnia z pomiarów pojedynczych tej próbki (wiersze od poprzedniej średniej), zaokrąglona do 1 (wzór: sprawozdanie HT 169/2026)
+function htRows(nr, wym){ const r = newRow(nr, wym||'-', '-'); HT_K.forEach((k) => r[k] = ''); return [r]; } // HT: jeden wiersz = punkt pomiarowy, wartości to już średnie z 5 pomiarów (wymóg użytkownika 31.12.2026 – bez pomiarów pojedynczych i wiersza „Średnia”)
+function htAvg(d){ { const mx = htMax(d.poziom); (d.rows||[]).forEach((r) => { if(r.sr || !mx) return; const ex = HT_K.some((k) => bNum(r[k]) > mx); if(ex && r.wynik!=='NA'){ r.wynik = 'NA'; r.htNA = 1; } else if(!ex && r.htNA){ r.wynik = 'A'; delete r.htNA; } }); } // HT: wiersz „Średnia” = średnia z pomiarów pojedynczych tej próbki (wiersze od poprzedniej średniej), zaokrąglona do 1 (wzór: sprawozdanie HT 169/2026)
   let g = []; (d.rows||[]).forEach((r) => { if(!r.sr){ g.push(r); return; } HT_K.forEach((k) => { const v = g.map((x) => bNum(x[k])).filter((x) => !isNaN(x)); r[k] = v.length ? String(Math.round(v.reduce((a, b) => a+b, 0)/v.length)) : ''; }); const mx = htMax(d.poziom); r.wynik = g.some((x) => x.wynik==='NA') || (mx && HT_K.some((k) => bNum(r[k]) > mx)) ? 'NA' : 'A'; g = []; });
 }
 const bEnG = (v) => { let t = String(v==null ? '' : v); if(!t.trim()) return t; let e = t.replace(/oczyszczono mechanicznie/i,'mechanically cleaned').replace(/^\s*oczyszczona\s*$/i,'cleaned').replace(/\bżel\b/i,'gel').replace(/\bolej\b/i,'oil').replace(/\bwoda\b/i,'water'); return e===t ? t : t.trim()+'\n'+e; };
@@ -2948,7 +2948,7 @@ function bJointDlg(d, MET, done){ // PT, MT, VT, UT – „+ wiersz” jak w RT:
   T.onchange = upd; OD.oninput = () => { fillG(); upd(); }; [G, L, G2].forEach((e) => e.oninput = upd); upd(); fillG();
   const add = (close) => { const w = wym(); if(!String(N.value).trim()){ info.textContent = 'Wpisz numer spoiny.'; info.className = 'msg err'; return; } if(!w){ info.textContent = T.value==='b' ? 'Wpisz długość spoiny w mm.' : 'Wpisz średnicę.'; info.className = 'msg err'; return; }
     if(UT){ const od = bNum(OD.value), t = bNum(T.value==='r' ? G.value : G2.value); if(T.value==='r' && od < ODMIN){ info.textContent = 'W UT badamy rury od Ø 60,3 mm.'; info.className = 'msg err'; return; } if(!(t >= GMIN)){ info.textContent = 'W UT grubość musi wynosić co najmniej 8 mm – wpisz grubość.'; info.className = 'msg err'; return; } }
-    if(MET==='HT') d.rows.push(...htRows(String(N.value).trim(), w, d.n_pom)); else d.rows.push(newRow(String(N.value).trim(), w, String(d.poziom||'').trim() || '-')); if(done) done();
+    if(MET==='HT') d.rows.push(...htRows(String(N.value).trim(), w)); else d.rows.push(newRow(String(N.value).trim(), w, String(d.poziom||'').trim() || '-')); if(done) done();
     if(close){ dlg.close(); dlg.remove(); return; } const n = parseInt(N.value, 10); N.value = n>0 ? String(n+1) : ''; info.textContent = 'Dodano: '+w+'. Wpisz następne złącze albo zamknij.'; info.className = 'msg'; N.focus(); N.select(); };
   q('#bkok').onclick = () => add(false); q('#bkok1').onclick = () => add(true); q('#bkx').onclick = () => { dlg.close(); dlg.remove(); };
   dlg.showModal(); setTimeout(() => OD.focus(), 50);
@@ -3051,7 +3051,7 @@ function bNewDaneGen(m, f){
       if(mm){ const od = bNum(mm[1]), t = bNum(mm[2]), tc = od<=100 && t<=8 ? 'e' : 'o'; let pl = null; try{ pl = bRtPlan(dane, tc, od, t, 0); }catch(e){}
         if(pl && !pl.err){ pl.poz.forEach((p) => { const r = newRow(j.nr, j.wym, dane.poziom); r.poz = p; r.jak = pl.W; r.tech = pl.tc; if(j.uw) r.uw = j.uw; dane.rows.push(r); }); if(!dane.rt_tech) dane.rt_tech = pl.tc; return; } }
     }
-    if(m==='HT'){ dane.rows.push(...htRows(j.nr, j.wym, dane.n_pom)); return; }
+    if(m==='HT'){ dane.rows.push(...htRows(j.nr, j.wym)); return; }
     const r = newRow(j.nr, j.wym||'-', dane.poziom); if(j.uw) r.uw = j.uw; dane.rows.push(r); }); }
   return dane;
 }
@@ -3349,10 +3349,10 @@ function openBadEdit(id, note){
       const tx = document.createElement('td'); if(!ok){ const x = document.createElement('button'); x.type = 'button'; x.className = 'kb'; x.textContent = '✕'; x.onclick = () => { d.rows.splice(i,1); drawRows(); warn(); }; tx.appendChild(x); } tr.appendChild(tx); tb.appendChild(tr);
     });
   };
-  const htSync = () => { htAvg(d); $d('#bdrows').querySelectorAll('tr[data-sr]').forEach((tr) => { const r = d.rows[+tr.dataset.sr]; if(!r) return; tr.querySelectorAll('[data-col]').forEach((e) => { const k = e.dataset.col; if(HT_K.includes(k) || k==='wynik') e.value = r[k]||''; }); }); };
+  const htSync = () => { htAvg(d); $d('#bdrows').querySelectorAll('[data-col=wynik]').forEach((e) => { const r = d.rows[+e.dataset.row]; if(r && e.value!==(r.wynik||'A')) e.value = r.wynik||'A'; }); $d('#bdrows').querySelectorAll('tr[data-sr]').forEach((tr) => { const r = d.rows[+tr.dataset.sr]; if(!r) return; tr.querySelectorAll('[data-col]').forEach((e) => { const k = e.dataset.col; if(HT_K.includes(k) || k==='wynik') e.value = r[k]||''; }); }); };
   const dl = document.createElement('datalist'); dl.id = 'bdwl'; { const dv = document.createElement('datalist'); dv.id = 'bdwv'; ['-','2017 – pory','2011 – rzadzizna','401 – brak przetopu','5011 – podtopienie','5214 – niepełne wypełnienie','507 – przesunięcie','2021 – pory powierzchniowe'].forEach((o) => dv.appendChild(new Option(o))); dlg.appendChild(dv); } ['-','L','nL','L, nL'].forEach((o) => dl.appendChild(new Option(o))); dlg.appendChild(dl);
   $d('#bdgen').disabled = ok; $d('#bdadd').disabled = ok; $d('#bdall').disabled = ok;
-  $d('#bdgen').onclick = () => { pickJoints($d('#bdzak').value).forEach((nr) => { if(MET==='HT') d.rows.push(...htRows(nr, '', d.n_pom)); else d.rows.push(newRow(nr, '', String(d.poziom||'').trim() || '-')); }); $d('#bdzak').value = ''; drawRows(); warn(); };
+  $d('#bdgen').onclick = () => { pickJoints($d('#bdzak').value).forEach((nr) => { if(MET==='HT') d.rows.push(...htRows(nr, '')); else d.rows.push(newRow(nr, '', String(d.poziom||'').trim() || '-')); }); $d('#bdzak').value = ''; drawRows(); warn(); };
   $d('#bdadd').onclick = () => { if(MET==='RT') return bRtJointDlg(d, (tc, nn) => { d.rt_tech = tc; const ts = $d('#bdrttech'); if(ts) ts.value = tc; drawRows(); warn(); }); bJointDlg(d, MET, () => { drawRows(); warn(); }); };
   $d('#bdall').onclick = () => { if(GEN){ d.rows.forEach((r) => { r.wynik = r.wynik==='NA' ? 'NA' : 'A'; if(!r.ocena || r.ocena==='-') r.ocena = d.poziom || '-'; GEN.dash.forEach((k) => { if(!r[k]) r[k] = '-'; }); }); drawRows(); return; } d.rows.forEach((r) => { if(!r.wada || r.wada==='-'){ r.wada = '-'; r.wymiar = '-'; r.ocena = d.poziom || '-'; r.wynik = 'A'; } }); drawRows(); };
   { // daty nad parametrami (wymóg użytkownika) + opcjonalny zakres „do” – parametry (aktywność źródła, temperatura) liczone z daty początkowej
