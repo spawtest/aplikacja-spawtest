@@ -2499,7 +2499,7 @@ function bUpr(osoba, met){ met = met||'PT'; const P = (typeof PERS!=='undefined'
 function ptPersons(met){ met = met||'PT'; return (typeof PERS!=='undefined' ? PERS : []).filter((p) => p.metoda===met && p.do >= new Date().toISOString().slice(0,10)).map((p) => ({osoba:p.osoba, upr: bUprOf(p, met)})); }
 /* ----- nowe zlecenie: wgranie, odczyt (OCR), szkic ----- */
 function pickJoints(txt){ const out = []; String(txt||'').split(/[,;\s]+/).filter(Boolean).forEach((t) => { const m = /^(\d+)\s*-\s*(\d+)$/.exec(t); if(m){ for(let i=+m[1]; i<=+m[2] && out.length<400; i++) out.push(String(i)); } else out.push(t); }); return out; }
-function newRow(nr, wym, ocena){ return {nr:String(nr), wym:wym||'-', wada:'-', wad:'', wymiar:'-', ocena:ocena||'-', wynik:'A', lok:'-', uw:''}; }
+function newRow(nr, wym, ocena){ return {nr:String(nr), wym:wym||'-', wada:'-', wad:'', wymiar:'-', ocena:ocena||'-', wynik:'A', lok:'-', uw:'', x:'-', y:'-', z:'-', dl:'-', przek:'-'}; } // UT: lokalizacja X/Y/Z, ΔL i przekroczenie dB domyślnie „-” (wymóg użytkownika 31.12.2026)
 function bNewDaneMT(f){
   const s = bVarFor('MT', bSettingsMT(), f), d = s.def, z = s.srodki.filter((x) => x.def)[0] || s.srodki[0], n = s.normy.filter((x) => x.def)[0] || s.normy[0];
   const kn = String(f.klient_nazwa || f.klient || '').split('\n')[0], kz = bKlient(kn);
