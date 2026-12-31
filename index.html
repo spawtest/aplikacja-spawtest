@@ -2757,7 +2757,7 @@ const BGEN = {
   cw:[4,10,12,7,7,7,7,10,11,7,18], ck:['nr','wym','x','y','z','dl','przek','ocena','wynik','uw'],
   legend:'¹ A – Zaakceptowany (acceptable)<br>&nbsp;&nbsp;&nbsp;NA – Nieakceptowalny (Not acceptable)<br>² P – nieciągłość punktowa (point defect), L – nieciągłość liniowa (linear)',
   warn:(d,w)=>{ if(!d.poza_udt && (d.rows||[]).some((r) => { const m = /[x×]\s*(\d+(?:[.,]\d+)?)/i.exec(String(r.wym||'')); return m && parseFloat(m[1].replace(',','.'))<8; })) w.push('grubość poniżej 8 mm – badanie UT złączy jest w zakresie uznania UDT od 8 mm: zaznacz „Badanie poza zakresem uznania UDT”'); if(!String(d.defektoskop||'').trim()) w.push('brak defektoskopu'); if(!String(d.glowica||'').trim()) w.push('brak głowicy'); if(!String(d.wzorzec||'').trim()) w.push('brak wzorca'); if(String(d.wynik_mp||'').trim().toUpperCase()!=='OK') w.push('brak pozytywnego wyniku badania materiału podstawowego (pkt 9.3 procedury)'); if(!String(d.czulosc||'').trim()) w.push('nie wpisano czułości badania VR'); } },
- HT:{title:'TWARDOŚCI', ttl:'SPRAWOZDANIE Z POMIARU TWARDOŚCI', ttl2:'Hardness measurement – Examination Report No.:', cap1:11, xx:'xxx', leg3:'Przyrządy, normy i niepewność', ht:true,
+ HT:{title:'TWARDOŚCI', ttl:'SPRAWOZDANIE Z POMIARU TWARDOŚCI', ttl2:'Hardness measurement – Examination Report No.:', cap1:19, xx:'xxx', leg3:'Przyrządy, normy i niepewność', ht:true,
   defKeys:['material','stan_pow','zakres','wzorzec','niepewnosc','skala','poziom','uwagi_ht'],
   def:{material:'Stal węglowa', stan_pow:'Oczyszczona', zakres:'100%', wzorzec:'', niepewnosc:'±6 % wartości zmierzonej / of measured value', skala:'HV10', poziom:'Max 250HV10', uwagi_ht:'Wynik pomiaru w każdym punkcie stanowi wartość średnią z 5 pomiarów ± U\nThe result at each point is the mean value of 5 measurements ± U', temp:'21'},
   normy:'DIN 50159-1:2022-06\nPB/TW/8 z dn. 12.10.2026r.',
@@ -3580,11 +3580,9 @@ function bFit(host){
 function bRpCut(rec, d){
   const t = document.createElement('div'); t.style.cssText = 'position:absolute;left:-99999px;top:0;width:210mm;visibility:hidden'; document.body.appendChild(t);
   try{
-    for(let cut=0; cut<=16; cut++){
-      t.replaceChildren(); bRpPages(rec, d, cut).forEach((p) => t.appendChild(p)); bFit(t);
-      const over = Array.from(t.children).some((p) => { const b = p.getBoundingClientRect().bottom - 2; return Array.from(p.querySelectorAll('table, .foot, .foot *, tr')).some((e) => e.getBoundingClientRect().bottom > b); });
-      if(!over) return cut;
-    }
+    const fits = (cut) => { t.replaceChildren(); bRpPages(rec, d, cut).forEach((p) => t.appendChild(p)); bFit(t); return !Array.from(t.children).some((p) => { const b = p.getBoundingClientRect().bottom - 2; return Array.from(p.querySelectorAll('table, .foot, .foot *, tr')).some((e) => e.getBoundingClientRect().bottom > b); }); };
+    if(fits(0)){ let c = 0; while(c > -30 && fits(c-1)) c--; return c; } // tabela wyników dosunięta do stopki – tyle wierszy, ile się mieści (wymóg użytkownika 31.12.2026)
+    for(let cut=1; cut<=16; cut++) if(fits(cut)) return cut;
     return 16;
   } finally { t.remove(); }
 }
