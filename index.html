@@ -541,7 +541,7 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
   <div class="top"><div><h1>Badania</h1><p class="sub">Sprawozdania z badań sporządzane na podstawie zleceń. Numer sprawozdania nadawany jest dopiero po zatwierdzeniu danych.</p></div>
     <div class="brow"><input id="badpwd" type="password" placeholder="Hasło do badań" autocomplete="off"><button type="button" id="badlogin">Zaloguj / odśwież</button></div></div>
   <section class="card">
-    <div class="brow" style="margin:0 0 10px"><button type="button" id="bnew">+ Nowy szkic sprawozdania</button><button type="button" id="bnewf">⬆ Wgraj zlecenie z pliku</button></div>
+    <div class="brow" style="margin:0 0 10px"><label style="display:flex;gap:6px;align-items:center;font-weight:600">Rejestr: <select id="bproj" title="Osobny rejestr i numeracja sprawozdań projektu (np. 001/RT/VEN/26)"><option value="">SPAWTEST (ogólny)</option></select></label><button type="button" id="bprojnum" hidden title="Pierwszy numer sprawozdania w rejestrze projektu (np. gdy wcześniejsze wydano poza aplikacją)">№ Numer startowy</button><button type="button" id="bnew">+ Nowy szkic sprawozdania</button><button type="button" id="bnewf">⬆ Wgraj zlecenie z pliku</button></div>
     <div class="ptabs"><button type="button" id="btabzl" aria-pressed="false" style="font-weight:600">📋 Rejestr zleceń</button><button type="button" id="btabpo" aria-pressed="false" style="font-weight:600">📧 Poczta</button><button type="button" id="btabrt" aria-pressed="true">Badania radiograficzne RT</button><button type="button" id="btabut" aria-pressed="false">Badania ultradźwiękowe UT</button><button type="button" id="btabmt" aria-pressed="false">Badania magnetyczno-proszkowe MT</button><button type="button" id="btabpt" aria-pressed="false">Badania penetracyjne PT</button><button type="button" id="btabvt" aria-pressed="false">Badania wizualne VT</button><button type="button" id="btabht" aria-pressed="false">Pomiar twardości HT</button><button type="button" id="btabin" aria-pressed="false" title="Ferryt FE, szczelność LT, grubość UTT, skład chemiczny PMI – sprawozdania z Worda, wpisy ręczne">Inne: FE, LT, UTT, PMI</button><button type="button" id="btabkl" aria-pressed="false">Klienci</button></div>
     <div class="ptabs" id="bsubtabs" style="margin-top:-6px"><button type="button" id="bsubrej" aria-pressed="true">Rejestr sprawozdań</button><button type="button" id="bsubset" aria-pressed="false">Ustawienia, środki i normy</button><button type="button" id="bsubgl" aria-pressed="false" hidden>Głowice</button></div>
     <div hidden><button type="button" id="btabset"></button><button type="button" id="btabsetmt"></button><button type="button" id="btabsetvt"></button><button type="button" id="btabsetut"></button><button type="button" id="btabsetrt"></button><button type="button" id="btabsetht"></button></div>
@@ -2240,7 +2240,20 @@ const BPWK = 'baza-pwd-bad-v1';
 const bpw = () => { try{ if(SES && SES.tok) return 'sesja'; }catch(e){} /* zalogowany: hasło do badań wstawia skrypt */ try{ return localStorage.getItem(BPWK) || ''; }catch(e){ return ''; } };
 const eh = (s) => String(s==null ? '' : s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ehb = (s) => eh(s).replace(/\n/g, '<br>');
-const BAD = {rows:[], settings:null, loaded:false, tab:'rt', q:'', st:''};
+const BAD = {rows:[], settings:null, loaded:false, tab:'rt', q:'', st:'', proj:(() => { try{ return localStorage.getItem('spw-proj')||''; }catch(e){ return ''; } })()};
+/* projekty z osobnym rejestrem i numeracją sprawozdań (wymóg użytkownika 31.12.2026: projekt Veolia – 001/RT/VEN/26); lista musi być zgodna z BAD_PROJ w Code.gs */
+const B_PROJ = {VEN:'Projekt Veolia Energia Łódź (VEN)'};
+const bProj = (r) => { const k = bDane(r).projekt||''; return B_PROJ[k] ? k : ''; };
+const bProjStart = (pj, met, rok) => { const n = parseInt(((bSettings().projStart||{})[pj+'/'+met+'/'+rok]), 10); return pj && n>0 ? n : 1; };
+function bProjNumDlg(){ const pj = BAD.proj; if(!pj) return; const s = bSettings(); s.projStart = s.projStart || {}; const y0 = new Date().getFullYear();
+  let dlg = $('bpndlg'); if(dlg) dlg.remove(); dlg = document.createElement('dialog'); dlg.id = 'bpndlg'; dlg.style.cssText = 'border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);padding:18px;width:min(94vw,520px)';
+  const yrs = [y0-1, y0, y0+1], mets = B_METS.concat(B_METS_X).map((x) => x[0]);
+  dlg.innerHTML = '<h3 style="margin:0 0 6px">Numer startowy – '+eh(B_PROJ[pj])+'</h3><p class="msg" style="margin:0 0 10px">Pierwszy numer, od którego aplikacja nada kolejne w danym roku (np. 190, gdy ostatnie wydane poza aplikacją to 189/RT/'+pj+'/26). Puste = od 1. Jeśli w rejestrze jest już wyższy numer, aplikacja nada następny po nim.</p><div style="overflow:auto"><table><thead><tr><th>Metoda</th>'+yrs.map((y) => '<th>'+y+'</th>').join('')+'</tr></thead><tbody>'+mets.map((m) => '<tr><td>'+m+'</td>'+yrs.map((y) => '<td><input type="number" min="1" style="width:90px" data-k="'+pj+'/'+m+'/'+y+'" value="'+eh(s.projStart[pj+'/'+m+'/'+y]||'')+'"></td>').join('')+'</tr>').join('')+'</tbody></table></div><p class="msg" id="bpnmsg"></p><div class="brow"><button type="button" id="bpnok">Zapisz</button><button type="button" id="bpnx">Zamknij</button></div>';
+  document.body.appendChild(dlg); dlg.addEventListener('close', () => dlg.remove()); dlg.querySelector('#bpnx').onclick = () => dlg.close();
+  dlg.querySelector('#bpnok').onclick = async () => { const m = dlg.querySelector('#bpnmsg'); dlg.querySelectorAll('input[data-k]').forEach((i) => { const n = parseInt(i.value, 10); if(n>0) s.projStart[i.dataset.k] = n; else delete s.projStart[i.dataset.k]; });
+    m.textContent = 'Zapisuję…'; m.className = 'msg'; try{ const o = await badCall('badsettings', {data:JSON.stringify(s)}); if(!o.saved) throw new Error('Skrypt nie potwierdził zapisu.'); m.textContent = 'Zapisano.'; setTimeout(() => dlg.close(), 600); }catch(e){ m.textContent = e.message; m.className = 'msg err'; } };
+  dlg.showModal(); }
+const bNumFmt = (met, n, rok, pj) => pj ? String(n).padStart(3,'0')+'/'+met+'/'+pj+'/'+String(rok).slice(2) : met+'/'+String(n).padStart(3,'0')+'/'+rok;
 // Uznanie UDT laboratorium – świadectwa kolejno; na sprawozdaniu to, które obowiązywało w dniu wydania (2026-12-30)
 const B_UDT = [{od:'', nr:'LBU-106/18-24', do:'29.12.2026'}, {od:'2026-12-30', nr:'LBU-106/18-26', do:'29.12.2028'}];
 const B_UDT_TXT = 'Laboratorium badawcze uznane przez Urząd Dozoru Technicznego – świadectwo uznania nr LBU-106/18-26 ważne do 29.12.2028 r.';
@@ -2275,7 +2288,8 @@ function bVarSwitch(MET, M, i){ const W = bVarInit(M); if(i===M.wAkt || !W[i]) r
 const bVarNk = (x) => String(x||'').toLowerCase().replace(/[„”"'\s.,]/g,'');
 function bVarIdx(M, f){ const W = bVarInit(M); if(f && f.wariant!=null && f.wariant!=='' && W[+f.wariant]) return +f.wariant;
   const kn = String((f && (f.klient_nazwa || f.klient)) || '').split('\n')[0], kz = kn ? bKlient(kn) : null, names = [kn, kz && kz.n].filter(Boolean).map(bVarNk);
-  let i = names.length ? W.findIndex((v) => v.klienci.some((k) => names.includes(bVarNk(k)))) : -1; if(i<0) i = W.findIndex((v) => v.def); return i<0 ? 0 : i; }
+  const pj = (f && f.projekt) || ''; if(pj){ const j = W.findIndex((v) => v.projekt===pj); if(j>=0) return j; } // projekt (np. Veolia) ma pierwszeństwo przed klientem
+  let i = names.length ? W.findIndex((v) => !v.projekt && v.klienci.some((k) => names.includes(bVarNk(k)))) : -1; if(i<0) i = W.findIndex((v) => v.def); return i<0 ? 0 : i; }
 function bVarFor(MET, M, f){ bNormFix(MET, M); const i = bVarIdx(M, f), W = M.warianty; if(i===M.wAkt) return M; const d = W[i].dane || {}, o = Object.assign({}, M);
   bVarKeys(MET).forEach((k) => { if(d[k]!==undefined) o[k] = k==='def' ? Object.assign({}, M.def, d.def) : d[k]; }); return o; }
 function bNormFix(MET, M){ // dawne warianty norm → osobne warianty ustawień (wymóg użytkownika 31.12.2026: normy tylko w całym wariancie)
@@ -2306,6 +2320,8 @@ function bVarBar(MET, M, host, redraw){
   const ks = document.createElement('select'); ks.add(new Option('＋ dodaj klienta z bazy…', '')); (s.klienci||[]).forEach((k) => { if(k.n) ks.add(new Option(k.n, k.n)); });
   ks.onchange = () => { if(ks.value && !v.klienci.some((x) => bVarNk(x)===bVarNk(ks.value))){ v.klienci.push(ks.value); ta.value = v.klienci.join('\n'); chk(); } ks.value = ''; };
   kl.append(lb, ta, ks, warn); box.appendChild(kl); chk();
+  { const pl = document.createElement('label'); pl.style.cssText = 'display:flex;gap:6px;align-items:center;margin-top:8px'; pl.textContent = 'Wariant projektu (sprawozdania z rejestru projektu dostają ten wariant, bez względu na klienta): ';
+    const ps = document.createElement('select'); ps.add(new Option('– nie –', '')); Object.keys(B_PROJ).forEach((k) => ps.add(new Option(B_PROJ[k], k))); ps.value = v.projekt||''; ps.onchange = () => { if(ps.value) v.projekt = ps.value; else delete v.projekt; }; pl.appendChild(ps); box.appendChild(pl); }
   host.appendChild(box);
 }
 const B_KLIENCI_BAZA = [{"n": "MISP Sp. z o.o.", "ul": "ul. Długa 61", "mi": "09-400 Płock"}, {"n": "ENERGOREM PŁOCK sp. z o.o.", "ul": "ul. Zglenickiego 42G", "mi": "09-411 Płock"}, {"n": "ZRUG Sp. z o.o.", "ul": "ul. Taczaka 13/3", "mi": "61-819 Poznań"}, {"n": "PERN S.A.", "ul": "ul. Wyszogrodzka 133", "mi": "09-410 Płock"}, {"n": "ECO Kutno sp. z o.o.", "ul": "ul. Oporowska 10A", "mi": "99-300 Kutno"}, {"n": "INCANA Tomasz Dymczak", "ul": "Ulanica 162", "mi": "36-065 Dynów"}, {"n": "Termoizolacja i Antykorozja „TERBUD” Bogdan Jonkwisz", "ul": "ul. Zglenickiego 40J", "mi": "09-411 Płock"}, {"n": "EwiKor S.A.", "ul": "ul. Bydgoska 1", "mi": "86-100 Świecie"}, {"n": "JARMAR sp. z o.o.", "ul": "ul. Zglenickiego 38", "mi": "09-411 Płock"}, {"n": "SPEC-REM S.A.", "ul": "ul. Zglenickiego 46M", "mi": "09-411 Płock"}, {"n": "ZRE KATOWICE S.A.", "ul": "ul. Gen. Zygmunta Waltera Jankego 13", "mi": "40-615 Katowice"}, {"n": "MOSTOSTAL PŁOCK S.A.", "ul": "ul. Targowa 12", "mi": "09-400 Płock"}, {"n": "GL STEEL Sp. z o.o.", "ul": "ul. Ogrody 19/2", "mi": "03-987 Warszawa"}, {"n": "ENERGOP sp. z o.o.", "ul": "ul. Inżynierska 32", "mi": "96-502 Sochaczew"}, {"n": "PROGRESSIVE-ENGINEERING Sp. z o.o.", "ul": "ul. Norbertańska 9/17", "mi": "09-402 Płock"}, {"n": "ARMAŃSKI sp. z o.o.", "ul": "ul. Dobrzeńska 65", "mi": "45-920 Opole"}, {"n": "TECH-MONT ENGINEERING sp. z o.o.", "ul": "ul. Toruńska 222", "mi": "87-805 Włocławek"}, {"n": "GRI-Investments sp. z o.o.", "ul": "Al. Jana Pawła II 74 lok. 9", "mi": "09-410 Płock"}, {"n": "Polimex Energetyka sp. z o.o.", "ul": "al. Jana Pawła II 12", "mi": "00-124 Warszawa"}, {"n": "CREOTEC sp. z o.o.", "ul": "Al. Korfantego 55/33", "mi": "40-161 Katowice"}, {"n": "METALTECH sp. z o.o.", "ul": "ul. Spokojna 29", "mi": "05-152 Czosnów"}, {"n": "WAPO TECH sp. z o.o.", "ul": "ul. Łąkowa 4", "mi": "09-454 Bulkowo Kolonia"}, {"n": "INŻYNIERIA RZESZÓW S.A.", "ul": "ul. Podkarpacka 59A", "mi": "35-082 Rzeszów"}, {"n": "RG Inżynieria sp. z o.o.", "ul": "ul. Floriańska 14/70", "mi": "03-707 Warszawa"}, {"n": "Przedsiębiorstwo Budowlano-Melioracyjne „TOLOS” Piotr Walczak i wspólnicy spółka komandytowa", "ul": "ul. Kleszczowska 28", "mi": "44-240 Żory"}, {"n": "Rafał Siemiątkowski „TESLAPLUS”", "ul": "ul. Targowa 3", "mi": "09-400 Płock"}, {"n": "T.T.U. Urbanowicz Zdzisław Sp. z o.o.", "ul": "ul. Siennicka 25", "mi": "80-758 Gdańsk"}, {"n": "LINOSZCZEL sp. z o.o.", "ul": "Trzebienice 100", "mi": "32-075 Gołcza"}, {"n": "KONKRET SP. Z O.O.", "ul": "ul. Kostrogaj 13", "mi": "09-400 Płock"}, {"n": "INVEST BUD sp. z o.o.", "ul": "ul. Żyzna 2", "mi": "09-409 Płock"}, {"n": "Naftoremont - Naftobudowa sp. z o.o.", "ul": "ul. Zglenickiego 46", "mi": "09-411 Płock"}, {"n": "Laboratorium Badań Niszczących „PRÓBMET” Michał Basiewicz", "ul": "ul. Chabrowa 53", "mi": "09-402 Płock"}, {"n": "WOD-BUD Sp. z o.o.", "ul": "ul. Piłsudskiego 12/1", "mi": "23-200 Kraśnik"}, {"n": "Instal Bud Robert Maciej Chyczewski", "ul": "ul. Graniczna 20", "mi": "09-120 Nowe Miasto"}, {"n": "„TAYLOR” Sp. z o.o.", "ul": "ul. Złota 11", "mi": "21-003 Dys"}, {"n": "WPP Technika Sp. z o.o.", "ul": "ul. Chmielna 2 lok. 31", "mi": "00-020 Warszawa"}, {"n": "Alpinet Polska Sp. z o.o.", "ul": "ul. Kostrogaj 6", "mi": "09-400 Płock"}, {"n": "MIDUR-TECH sp. z o.o. sp. k.", "ul": "ul. Zawiszy 36", "mi": "32-593 Żarki"}, {"n": "OSD SPAW-CERT Tomasz Zakrzewski", "ul": "ul. Gen. Franciszka Krajowskiego 5", "mi": "06-500 Mława"}, {"n": "Przedsiębiorstwo Budowlane „MODUŁ” sp. z o.o.", "ul": "Stróżówka 67", "mi": "38-300 Gorlice"}, {"n": "BETA CONSTRUCTION sp. z o.o.", "ul": "ul. M.C.-Skłodowskiej 89", "mi": "87-110 Toruń"}, {"n": "Przedsiębiorstwo Produkcyjno-Handlowe „MELIOREX” sp. z o.o.", "ul": "Szkocja 40", "mi": "16-420 Raczki"}, {"n": "AS Technologie Sp. z o.o. Sp. k.", "ul": "ul. Piastowska 30", "mi": "05-074 Wielgolas Brzeziński"}, {"n": "Meliorant Tadeusz Zając i S.K", "ul": "ul. Poligonowa 32", "mi": "08-400 Garwolin"}, {"n": "Weldicon – Wiaderny Paweł", "ul": "ul. Graniczna 57", "mi": "09-407 Płock"}]; // lista klientów od użytkownika (16.12.2026)
@@ -2410,7 +2426,7 @@ const bFirma = (r) => String(r.klient||'').split('\n')[0].trim();
 const bSzuk = (r) => { if(r._szuk!=null && r._szukD===r.dane) return r._szuk; let x = ''; try{ const d = bDane(r); x = [d.element, d.obiekt, d.nr_zlecenia, d.klient_nazwa, ...(d.rows||[]).map((w) => [w.nr, w.wym, w.uw].join(' '))].join(' '); }catch(e){} r._szukD = r.dane; return r._szuk = [r.numer, r.klient, r.nr_zlecenia, r.obiekt, r.element, r.metoda, x].join(' ').toLowerCase(); }; // wyszukiwanie także po nr spoin / rurociągów (wymóg użytkownika 31.12.2026)
 function drawBad(){
   const q = BAD.q.trim().toLowerCase(), body = $('btbody'); body.replaceChildren();
-  const inn = BAD.tab==='in', inMet = BAD.rows.filter((r) => inn ? B_MX.includes(r.metoda) : (r.metoda||'PT')===curMet());
+  const inn = BAD.tab==='in', inMet = BAD.rows.filter((r) => bProj(r)===BAD.proj && (inn ? B_MX.includes(r.metoda) : (r.metoda||'PT')===curMet()));
   { const fs = $('bfirm'), cur = fs.value, F = [...new Set(inMet.map(bFirma).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pl')); fs.replaceChildren(new Option('Wszystkie firmy ('+F.length+')', ''), ...F.map((f) => new Option(f, f))); fs.value = F.includes(cur) ? cur : ''; }
   const fi = $('bfirm').value, so = $('bsort').value, qq = q.split(/\s+/).filter(Boolean), cmp = (a, b) => String(a||'').localeCompare(String(b||''), 'pl', {numeric:true});
   const list = inMet.filter((r) => (!BAD.st || r.status===BAD.st) && (!fi || bFirma(r)===fi) && (!qq.length || qq.every((w) => bSzuk(r).indexOf(w)>=0)))
@@ -2433,7 +2449,7 @@ function drawBad(){
     { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = '🗑'; b.title = 'Usuń z rejestru'; b.onclick = () => bDelete(r.id); ta.appendChild(b); }
     tr.appendChild(ta); body.appendChild(tr);
   });
-  $('bnone').hidden = list.length>0; $('bcnt').textContent = 'Pozycji: '+list.length+' z '+BAD.rows.length+' (wszystkie metody)';
+  $('bnone').hidden = list.length>0; $('bcnt').textContent = 'Pozycji: '+list.length+' z '+BAD.rows.filter((r) => bProj(r)===BAD.proj).length+' (wszystkie metody'+(BAD.proj ? ', rejestr '+BAD.proj : '')+')';
 }
 /* ----- ustawienia: preparaty, normy, wartości domyślne ----- */
 function drawBSet(){
@@ -2582,7 +2598,7 @@ function bNewDaneVT(f){
   return dane;
 }
 function bNewDane(f){ // + dane ze zlecenia, których formularze nie biorą wprost (obróbka cieplna)
-  const x = bNewDane0(f); if(f && f.obrobka && 'obrobka' in x) x.obrobka = f.obrobka; return x;
+  const x = bNewDane0(f); if(f && f.obrobka && 'obrobka' in x) x.obrobka = f.obrobka; if(f && f.projekt && B_PROJ[f.projekt]) x.projekt = f.projekt; return x;
 }
 function bNewDane0(f){
   if(f && f.metoda==='MT') return bNewDaneMT(f);
@@ -2643,7 +2659,7 @@ function openBadNew(mode){
   const cur = curMet(), boxes = [];
   B_METS.forEach(([m, l]) => { const lb = document.createElement('label'); lb.style.cssText = 'display:flex;gap:5px;align-items:center;font-size:13px'; const c = document.createElement('input'); c.type = 'checkbox'; c.name = 'bnm'; c.value = m; c.checked = manual && m===cur; c.style.width = 'auto'; boxes.push(c); lb.append(c, document.createTextNode(l)); dlg.querySelector('#bnmet').appendChild(lb); });
   const chosen = () => boxes.filter((c) => c.checked).map((c) => c.value);
-  const create = async (f, fileId, note, quiet) => { f = Object.assign({metoda:curMet()}, f); const o = await badSave('add', '', {metoda:f.metoda, plik_zlecenia:fileId||'', element:f.element||'', klient:f.klient||'', nr_zlecenia:f.nr_zlecenia||'', obiekt:f.obiekt||'', data_zlecenia:f.data_zlecenia||'', dane:JSON.stringify(bNewDane(f))}); if(quiet) return o.id; dlg.close(); openBadEdit(o.id, note); };
+  const create = async (f, fileId, note, quiet) => { f = Object.assign({metoda:curMet(), projekt:BAD.proj}, f); const o = await badSave('add', '', {metoda:f.metoda, plik_zlecenia:fileId||'', element:f.element||'', klient:f.klient||'', nr_zlecenia:f.nr_zlecenia||'', obiekt:f.obiekt||'', data_zlecenia:f.data_zlecenia||'', dane:JSON.stringify(bNewDane(f))}); if(quiet) return o.id; dlg.close(); openBadEdit(o.id, note); };
   const row = dlg.querySelector('#bnrow');
   if(manual){
     const kw = document.createElement('label'); kw.style.cssText = 'display:block;margin:0 0 8px;font-size:13px'; kw.textContent = 'Klient (opcjonalnie – formularz weźmie wariant ustawień domyślnych przypisany do klienta)'; const ksel = document.createElement('select'); ksel.style.cssText = 'display:block;margin-top:4px;max-width:100%'; ksel.add(new Option('– bez klienta (wariant domyślny) –', '')); (bSettings().klienci||[]).forEach((k, i) => { if(k.n) ksel.add(new Option(k.n, i)); }); kw.appendChild(ksel); row.appendChild(kw);
@@ -3505,7 +3521,7 @@ function bRpPages(rec, d, cut){
     const pg = document.createElement('div'); pg.className = 'rp'; let h = '';
     if(!num) h += '<div class="proj">PROJEKT – numer nadawany po zatwierdzeniu</div>';
     else if(rec.status && rec.status!=='Zatwierdzone') h += '<div class="proj">PROJEKT KOREKTY – niezatwierdzony</div>';
-    h += '<table><colgroup><col style="width:78%"><col style="width:22%"></colgroup><tr><td style="padding:0;height:42.5mm"><div style="position:relative;height:42.5mm"><img src="'+logo+'" style="position:absolute;left:9.2mm;top:2mm;width:109mm;height:auto">'+(d.poza_udt ? '' : '<img src="'+badge+'" style="position:absolute;left:126.2mm;top:1.5mm;width:19mm;height:auto">')+'<div style="position:absolute;left:0;right:0;bottom:.8mm;text-align:center"><div style="font:bold 9pt Arial,sans-serif">LABORATORIUM BADAŃ NIENISZCZĄCYCH SPAWTEST sp. z o.o.</div><div style="font:7.8pt Arial,sans-serif">ul. Graniczna 52B; 09-402 Płock tel. + 48 690 630 111</div><div style="font:italic 6.6pt Arial,sans-serif">'+(d.poza_udt ? 'Badanie poza zakresem uznania UDT / Examination outside the scope of UDT recognition' : eh(bAkred(def.akred, wyd || d.data_badania)))+'</div></div></div></td>'
+    h += '<table><colgroup><col style="width:78%"><col style="width:22%"></colgroup><tr><td style="padding:0;height:42.5mm"><div style="position:relative;height:42.5mm"><img src="'+logo+'" style="position:absolute;left:9.2mm;top:2mm;width:109mm;height:auto">'+(d.poza_udt || d.projekt ? '' : '<img src="'+badge+'" style="position:absolute;left:126.2mm;top:1.5mm;width:19mm;height:auto">')+'<div style="position:absolute;left:0;right:0;bottom:.8mm;text-align:center"><div style="font:bold 9pt Arial,sans-serif">LABORATORIUM BADAŃ NIENISZCZĄCYCH SPAWTEST sp. z o.o.</div><div style="font:7.8pt Arial,sans-serif">ul. Graniczna 52B; 09-402 Płock tel. + 48 690 630 111</div><div style="font:italic 6.6pt Arial,sans-serif">'+(d.projekt ? '' /* projekt wg ASME (Veolia) – bez znaku i odwołania do uznania UDT (wymóg użytkownika 31.12.2026) */ : d.poza_udt ? 'Badanie poza zakresem uznania UDT / Examination outside the scope of UDT recognition' : eh(bAkred(def.akred, wyd || d.data_badania)))+'</div></div></div></td>'
       + '<td style="padding:0"><table style="height:42.5mm"><colgroup><col style="width:52%"><col style="width:48%"></colgroup>'
       + '<tr style="height:10.4mm"><td style="border-top:0;border-left:0">'+lab('Strona:','Pages:')+'</td><td style="border-top:0;border-right:0;text-align:center;vertical-align:middle;font:8.5pt Arial">'+(pi+1)+'</td></tr>'
       + '<tr style="height:8.9mm"><td style="border-left:0">'+lab('Zawiera stron:','Total pages:')+'</td><td style="border-right:0;text-align:center;vertical-align:middle;font:8.5pt Arial">'+total+'</td></tr>'
@@ -3887,7 +3903,7 @@ function openZl(id, note){
       for(const p of plan){
         BAD.forceMet = p.m;
         const pr = Object.assign({}, x.h, {layout:'zl'}), g = {name:uniqJ(p.rows.map((r) => r.elem), ' + ') || x.h.element || '(bez nazwy)', rows:p.rows.map((r) => ({nr:r.nr, wym:zlWym(r), mat:r.mat, spoiwo:r.spoiwo, msp:r.msp, kryt:String(r.kryt||'').trim().toUpperCase(), typ:r.typ, obrobka:/^(N|N\s*\/\s*D|NIE|-)$/i.test(String(r.obrobka||'').trim()) ? 'N' : String(r.obrobka||'').trim() ? 'T' : '', uwagi:[r.uw, x.cechaSpr && String(r.cecha||'').trim() ? 'spawacz '+String(r.cecha).trim() : ''].map((v) => String(v||'').trim()).filter(Boolean).join('; ')}))};
-        const f = bFieldsFromGroup(pr, g); f.metoda = p.m;
+        const f = bFieldsFromGroup(pr, g); f.metoda = p.m; f.projekt = BAD.proj;
         const dane = Object.assign(bNewDane(f), {zlecenie_id:id});
         const it = {metoda:p.m, plik_zlecenia:z0.plik_zlecenia||'', element:f.element||'', klient:f.klient||'', nr_zlecenia:f.nr_zlecenia||'', obiekt:f.obiekt||'', data_zlecenia:f.data_zlecenia||'', dane:JSON.stringify(dane)};
         items.push(it);
@@ -3946,7 +3962,7 @@ function openBadManual(rec){
   const rzl = document.createElement('label'), rz = document.createElement('input'); rz.type = 'checkbox'; rz.checked = ed && r.status==='Zarezerwowany'; rzl.append(rz, ' Tylko zarezerwuj numer – sprawozdanie jest jeszcze w przygotowaniu'); nb.appendChild(rzl);
   host.insertBefore(nb, host.children[1]);
   const isAuto = () => { const x = dlg.querySelector('input[name=bmnr]:checked'); return !!x && x.value==='a'; };
-  const nextNum = () => { const met = ms.value, rok = (inp.data_wydania.value || new Date().toISOString().slice(0,10)).slice(0,4); let mx = 0; BAD.rows.forEach((x) => { if((x.metoda||'PT')===met && String(x.rok)===rok && (x.status==='Zatwierdzone' || x.numer)){ const n = parseInt(x.nr_kolejny,10); if(n>mx) mx = n; } }); return met+'/'+String(mx+1).padStart(3,'0')+'/'+rok; };
+  const nextNum = () => { const met = ms.value, rok = (inp.data_wydania.value || new Date().toISOString().slice(0,10)).slice(0,4); let mx = 0; const pj = ed ? bProj(r) : BAD.proj; mx = bProjStart(pj, met, rok)-1; BAD.rows.forEach((x) => { if((x.metoda||'PT')===met && String(x.rok)===rok && bProj(x)===pj && (x.status==='Zatwierdzone' || x.numer)){ const n = parseInt(x.nr_kolejny,10); if(n>mx) mx = n; } }); return bNumFmt(met, mx+1, rok, pj); };
   const updN = () => { if(autoRec){ inp.numer.disabled = true; ms.disabled = true; return; } const a = isAuto(); inp.numer.disabled = a; if(a){ inp.numer.value = ''; inp.numer.placeholder = 'nadany przy zapisie: '+nextNum(); } else inp.numer.placeholder = 'np. 2026-PT-1640'; };
   nb.querySelectorAll('input[name=bmnr]').forEach((x) => x.onchange = updN); ms.addEventListener('change', updN); inp.data_wydania.addEventListener('change', updN); updN();
   const fh = dlg.querySelector('#bmfile'), fi = document.createElement('input'), fb = document.createElement('button'), fl = document.createElement('span');
@@ -3956,7 +3972,7 @@ function openBadManual(rec){
   const ok = dlg.querySelector('#bmok');
   const fix = (e) => /Nie znaleziono sprawozdania/.test(e.message||'') ? 'Skrypt Google jest w starej wersji – wklej najnowszy Code.gs (wersja 2026-12-30d) i wdróż Nową wersję.' : e.message;
   ok.onclick = async () => {
-    const v = {metoda:ms.value}; F.forEach(([k]) => { v[k] = inp[k].value.trim(); }); v.auto = isAuto(); v.rezerwacja = rz.checked; if(autoRec) v.numer = r.numer;
+    const v = {metoda:ms.value, projekt:ed ? bProj(r) : BAD.proj}; F.forEach(([k]) => { v[k] = inp[k].value.trim(); }); v.auto = isAuto(); v.rezerwacja = rz.checked; if(autoRec) v.numer = r.numer;
     const miss = []; if(!v.numer && !v.auto) miss.push('numer sprawozdania'); if(!v.rezerwacja){ if(!v.data_badania) miss.push('data badania'); if(!v.klient) miss.push('zleceniodawca'); if(!v.element) miss.push('badany element'); }
     if(miss.length) return say('Uzupełnij: '+miss.join(', ')+'.', true);
     const dup = !v.auto && !autoRec && BAD.rows.find((x) => x.id!==r.id && (x.metoda||'PT')===v.metoda && String(x.numer||'').replace(/\s+/g,'').toUpperCase()===v.numer.replace(/\s+/g,'').toUpperCase());
@@ -3980,7 +3996,10 @@ function openBadManual(rec){
   dlg.showModal();
 }
 $('bnew').onclick = $('bnew2').onclick = () => { if(!bpw()){ $('badmsg').textContent = 'Najpierw podaj hasło do badań.'; $('badmsg').className = 'msg err'; return; } openBadNew('manual'); };
-$('bq').oninput = (e) => { BAD.q = e.target.value; drawBad(); }; $('bfirm').onchange = () => drawBad(); $('bsort').onchange = () => drawBad();
+$('bq').oninput = (e) => { BAD.q = e.target.value; drawBad(); };
+{ const ps = $('bproj'); Object.keys(B_PROJ).forEach((k) => ps.add(new Option(B_PROJ[k], k))); if(!B_PROJ[BAD.proj]) BAD.proj = ''; ps.value = BAD.proj;
+  const mark = () => { ps.style.cssText = BAD.proj ? 'background:#1f2a44;color:#fff;font-weight:600' : ''; $('bprojnum').hidden = !BAD.proj; }; $('bprojnum').onclick = bProjNumDlg;
+  ps.onchange = () => { BAD.proj = ps.value; try{ localStorage.setItem('spw-proj', BAD.proj); }catch(e){} mark(); drawBad(); }; mark(); } $('bfirm').onchange = () => drawBad(); $('bsort').onchange = () => drawBad();
 $('bstf').onchange = (e) => { BAD.st = e.target.value; drawBad(); };
 $('badpwd').value = bpw();
 
