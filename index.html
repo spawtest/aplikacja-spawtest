@@ -2217,8 +2217,13 @@ const bVarNk = (x) => String(x||'').toLowerCase().replace(/[„”"'\s.,]/g,'');
 function bVarIdx(M, f){ const W = bVarInit(M); if(f && f.wariant!=null && f.wariant!=='' && W[+f.wariant]) return +f.wariant;
   const kn = String((f && (f.klient_nazwa || f.klient)) || '').split('\n')[0], kz = kn ? bKlient(kn) : null, names = [kn, kz && kz.n].filter(Boolean).map(bVarNk);
   let i = names.length ? W.findIndex((v) => v.klienci.some((k) => names.includes(bVarNk(k)))) : -1; if(i<0) i = W.findIndex((v) => v.def); return i<0 ? 0 : i; }
-function bVarFor(MET, M, f){ const i = bVarIdx(M, f), W = M.warianty; if(i===M.wAkt) return M; const d = W[i].dane || {}, o = Object.assign({}, M);
+function bVarFor(MET, M, f){ bNormFix(MET, M); const i = bVarIdx(M, f), W = M.warianty; if(i===M.wAkt) return M; const d = W[i].dane || {}, o = Object.assign({}, M);
   bVarKeys(MET).forEach((k) => { if(d[k]!==undefined) o[k] = k==='def' ? Object.assign({}, M.def, d.def) : d[k]; }); return o; }
+function bNormFix(MET, M){ // dawne warianty norm → osobne warianty ustawień (wymóg użytkownika 31.12.2026: normy tylko w całym wariancie)
+  if(!Array.isArray(M.normy) || M.normy.length<=1) return M; const W = bVarInit(M), base = M.normy.filter((x) => x.def)[0] || M.normy[0];
+  const extra = M.normy.filter((x) => x!==base && String(x.t||'').trim() && String(x.t).trim()!==String(base.t||'').trim()), snap = bVarSnap(MET, M);
+  extra.forEach((z) => { const d = JSON.parse(JSON.stringify(snap)); d.normy = [{n:z.n||'Normy', t:z.t, def:true}]; W.push({n:(W[M.wAkt].n||'Standard')+' – '+(z.n||'inne normy'), klienci:[], def:false, dane:d}); });
+  M.normy = [Object.assign({}, base, {def:true})]; return M; }
 function bVarBar(MET, M, host, redraw){
   const W = bVarInit(M), s = bSettings(), v = W[M.wAkt];
   const box = document.createElement('div'); box.className = 'setbox'; box.style.borderLeft = '4px solid #c72b27';
@@ -2372,7 +2377,7 @@ function drawBSet(){
   if(BAD.tab==='glut') return drawBGlowice();
   if(BAD.tab==='setut') return drawBSetGen('UT');
   if(BAD.tab==='setrt') return drawBSetGen('RT');
-  const s = bSettings(), host = $('bsethost'); host.replaceChildren(); bVarBar('PT', s, host, drawBSet);
+  const s = bSettings(), host = $('bsethost'); host.replaceChildren(); bNormFix('PT', s); bVarBar('PT', s, host, drawBSet);
   const box = (title, hint) => { const d = document.createElement('div'); d.className = 'setbox'; d.innerHTML = '<h3>'+eh(title)+'</h3>'+(hint ? '<p class="msg" style="margin:0 0 8px">'+eh(hint)+'</p>' : ''); host.appendChild(d); return d; };
   const inp = (val, ph, fn, ta) => { const e = document.createElement(ta ? 'textarea' : 'input'); if(ta) e.rows = 3; e.value = val||''; e.placeholder = ph||''; e.oninput = () => fn(e.value); return e; };
   const radio = (grp, on, fn) => { const r = document.createElement('input'); r.type = 'radio'; r.name = grp; r.checked = !!on; r.title = 'Domyślne'; r.style.width = 'auto'; r.onchange = fn; return r; };
@@ -2382,10 +2387,8 @@ function drawBSet(){
   s.sety.forEach((z, i) => { const row = document.createElement('div'); row.className = 'setrow';
     row.append(radio('sdef', z.def, () => { s.sety.forEach((x) => x.def = false); z.def = true; }), inp(z.n, 'Oznaczenie (np. II Ce-2)', (v) => z.n = v), inp(z.penetrant, 'Penetrant, typ, nr serii, data ważności', (v) => z.penetrant = v, 1), inp(z.wywolywacz, 'Wywoływacz', (v) => z.wywolywacz = v, 1), inp(z.zmywacz, 'Zmywacz', (v) => z.zmywacz = v, 1), delb(() => { if(s.sety.length>1){ s.sety.splice(i,1); if(!s.sety.some((x) => x.def)) s.sety[0].def = true; drawBSet(); } })); b1.appendChild(row); });
   b1.appendChild(add('+ Dodaj zestaw', () => { s.sety.push({n:'', penetrant:'', wywolywacz:'', zmywacz:'', def:false}); drawBSet(); }));
-  let b2 = box('Normy i dokumenty powołane', 'Wiele wariantów (np. dla różnych poziomów akceptacji). Wybierany w sprawozdaniu, domyślny zaznaczony kółkiem.');
-  s.normy.forEach((z, i) => { const row = document.createElement('div'); row.className = 'setrow n';
-    row.append(radio('ndef', z.def, () => { s.normy.forEach((x) => x.def = false); z.def = true; }), inp(z.n, 'Nazwa wariantu', (v) => z.n = v), inp(z.t, 'Normy i procedura (każda w osobnym wierszu)', (v) => z.t = v, 1), delb(() => { if(s.normy.length>1){ s.normy.splice(i,1); if(!s.normy.some((x) => x.def)) s.normy[0].def = true; drawBSet(); } })); b2.appendChild(row); });
-  b2.appendChild(add('+ Dodaj wariant', () => { s.normy.push({n:'', t:'', def:false}); drawBSet(); }));
+  const b2 = box('Normy i dokumenty powołane', 'Normy i procedura tego wariantu ustawień (każda w osobnym wierszu). Inne normy = nowy wariant ustawień u góry.');
+  { const z = s.normy[0] || (s.normy[0] = {n:'Standard', t:'', def:true}); const ta = inp(z.t, 'Normy i procedura (każda w osobnym wierszu)', (x) => z.t = x, 1); ta.rows = 5; b2.appendChild(ta); }
   let b3 = box('Wartości domyślne nowego sprawozdania', 'Limity z procedury PB/PT/2: czas penetracji 5–60 min, wywoływania 10–30 min, oświetlenie min. 500 lx (metoda barwna), temperatura 10–50 °C.');
   const g = document.createElement('div'); g.className = 'setgrid';
   [['material','Materiał podstawowy'],['spoiwo','Materiał dodatkowy'],['stan_pow','Stan powierzchni'],['zakres','Zakres badania'],['obrobka','Obróbka cieplna (T/N)'],['czas_wnik','Czas wnikania [min]'],['czas_wyw','Czas wywoływania [min]'],['temp','Temperatura [°C]'],['faza','Faza wytwarzania'],['oswietlenie','Oświetlenie [lx]'],['poziom','Wymagany poziom jakości / akceptacji'],['kierownik','Zatwierdzający – nazwisko i imię'],['kierownik_stan','Zatwierdzający – stanowisko'],['kierownik_upr','Zatwierdzający – uprawnienia'],['wyk_stan','Wykonawca – stanowisko'],['akred','Tekst o akredytacji (nagłówek)']].forEach(([k,l]) => { const lb = document.createElement('label'); lb.textContent = l; lb.appendChild(inp(s.def[k], '', (v) => s.def[k] = v)); g.appendChild(lb); });
@@ -2415,16 +2418,14 @@ function drawBKlienci(){
   box.appendChild(sv);
 }
 function drawBSetVT(){
-  const s = bSettings(), m = bSettingsVT(), host = $('bsethost'); host.replaceChildren(); bVarBar('VT', m, host, drawBSetVT);
+  const s = bSettings(), m = bSettingsVT(), host = $('bsethost'); host.replaceChildren(); bNormFix('VT', m); bVarBar('VT', m, host, drawBSetVT);
   const box = (title, hint) => { const d = document.createElement('div'); d.className = 'setbox'; d.innerHTML = '<h3>'+eh(title)+'</h3>'+(hint ? '<p class="msg" style="margin:0 0 8px">'+eh(hint)+'</p>' : ''); host.appendChild(d); return d; };
   const inp = (val, ph, fn, ta) => { const e = document.createElement(ta ? 'textarea' : 'input'); if(ta) e.rows = 3; e.value = val||''; e.placeholder = ph||''; e.oninput = () => fn(e.value); return e; };
   const radio = (grp, on, fn) => { const r = document.createElement('input'); r.type = 'radio'; r.name = grp; r.checked = !!on; r.title = 'Domyślne'; r.style.width = 'auto'; r.onchange = fn; return r; };
   const delb = (fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = '✕'; b.onclick = fn; return b; };
   const add = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = fn; return b; };
-  const b2 = box('Normy i dokumenty powołane (VT)', 'Wiele wariantów (np. dla różnych poziomów akceptacji). Domyślny zaznaczony kółkiem.');
-  m.normy.forEach((z, i) => { const row = document.createElement('div'); row.className = 'setrow n';
-    row.append(radio('vndef', z.def, () => { m.normy.forEach((x) => x.def = false); z.def = true; }), inp(z.n, 'Nazwa wariantu', (v) => z.n = v), inp(z.t, 'Normy i procedura (każda w osobnym wierszu)', (v) => z.t = v, 1), delb(() => { if(m.normy.length>1){ m.normy.splice(i,1); if(!m.normy.some((x) => x.def)) m.normy[0].def = true; drawBSetVT(); } })); b2.appendChild(row); });
-  b2.appendChild(add('+ Dodaj wariant', () => { m.normy.push({n:'', t:'', def:false}); drawBSetVT(); }));
+  const b2 = box('Normy i dokumenty powołane (VT)', 'Normy i procedura tego wariantu ustawień (każda w osobnym wierszu). Inne normy = nowy wariant ustawień u góry.');
+  { const z = m.normy[0] || (m.normy[0] = {n:'Standard', t:'', def:true}); const ta = inp(z.t, 'Normy i procedura (każda w osobnym wierszu)', (x) => z.t = x, 1); ta.rows = 5; b2.appendChild(ta); }
   const b3 = box('Wartości domyślne nowego sprawozdania VT', 'Wg procedury PB/VT/1: oświetlenie białe min. 350 lx (zalecane 500 lx), odległość oka do powierzchni max. 600 mm, kąt obserwacji min. 30°. Wyposażenie – pozycje po przecinku (angielskie nazwy dopisują się same na wydruku).');
   const g = document.createElement('div'); g.className = 'setgrid';
   [['material','Materiał podstawowy'],['spoiwo','Materiał dodatkowy'],['metoda_spawania','Metoda spawania'],['zakres','Zakres badania'],['rodzaj_zlacza','Rodzaj złącza'],['poziom','Wymagany poziom jakości'],['temp','Temperatura [°C]'],['oswietlenie','Oświetlenie [lx]'],['sprzet','Zastosowane wyposażenie']].forEach(([k, l]) => { const lb = document.createElement('label'); lb.textContent = l; lb.appendChild(inp(m.def[k], '', (v) => m.def[k] = v)); g.appendChild(lb); });
@@ -2433,7 +2434,7 @@ function drawBSetVT(){
   sv.style.marginTop = '4px'; host.appendChild(sv);
 }
 function drawBSetMT(){
-  const s = bSettings(), m = bSettingsMT(), host = $('bsethost'); host.replaceChildren(); bVarBar('MT', m, host, drawBSetMT);
+  const s = bSettings(), m = bSettingsMT(), host = $('bsethost'); host.replaceChildren(); bNormFix('MT', m); bVarBar('MT', m, host, drawBSetMT);
   const box = (title, hint) => { const d = document.createElement('div'); d.className = 'setbox'; d.innerHTML = '<h3>'+eh(title)+'</h3>'+(hint ? '<p class="msg" style="margin:0 0 8px">'+eh(hint)+'</p>' : ''); host.appendChild(d); return d; };
   const inp = (val, ph, fn, ta) => { const e = document.createElement(ta ? 'textarea' : 'input'); if(ta) e.rows = 3; e.value = val||''; e.placeholder = ph||''; e.oninput = () => fn(e.value); return e; };
   const radio = (grp, on, fn) => { const r = document.createElement('input'); r.type = 'radio'; r.name = grp; r.checked = !!on; r.title = 'Domyślne'; r.style.width = 'auto'; r.onchange = fn; return r; };
@@ -2443,10 +2444,8 @@ function drawBSetMT(){
   m.srodki.forEach((z, i) => { const row = document.createElement('div'); row.className = 'setrow n';
     row.append(radio('msdef', z.def, () => { m.srodki.forEach((x) => x.def = false); z.def = true; }), inp(z.n, 'Nazwa zestawu', (v) => z.n = v), inp(z.t, 'Typ, nr serii, termin (każda pozycja w osobnym wierszu)', (v) => z.t = v, 1), delb(() => { if(m.srodki.length>1){ m.srodki.splice(i,1); if(!m.srodki.some((x) => x.def)) m.srodki[0].def = true; drawBSetMT(); } })); b1.appendChild(row); });
   b1.appendChild(add('+ Dodaj zestaw', () => { m.srodki.push({n:'', t:'', def:false}); drawBSetMT(); }));
-  const b2 = box('Normy i dokumenty powołane (MT)', 'Wiele wariantów (np. dla różnych poziomów akceptacji). Domyślny zaznaczony kółkiem.');
-  m.normy.forEach((z, i) => { const row = document.createElement('div'); row.className = 'setrow n';
-    row.append(radio('mndef', z.def, () => { m.normy.forEach((x) => x.def = false); z.def = true; }), inp(z.n, 'Nazwa wariantu', (v) => z.n = v), inp(z.t, 'Normy i procedura (każda w osobnym wierszu)', (v) => z.t = v, 1), delb(() => { if(m.normy.length>1){ m.normy.splice(i,1); if(!m.normy.some((x) => x.def)) m.normy[0].def = true; drawBSetMT(); } })); b2.appendChild(row); });
-  b2.appendChild(add('+ Dodaj wariant', () => { m.normy.push({n:'', t:'', def:false}); drawBSetMT(); }));
+  const b2 = box('Normy i dokumenty powołane (MT)', 'Normy i procedura tego wariantu ustawień (każda w osobnym wierszu). Inne normy = nowy wariant ustawień u góry.');
+  { const z = m.normy[0] || (m.normy[0] = {n:'Standard', t:'', def:true}); const ta = inp(z.t, 'Normy i procedura (każda w osobnym wierszu)', (x) => z.t = x, 1); ta.rows = 5; b2.appendChild(ta); }
   const b3 = box('Wartości domyślne nowego sprawozdania MT', 'Wg procedury PB/MT/3: oświetlenie białe min. 500 lx, UV-A min. 1000 µW/cm² (przy tle do 20 lx), przed badaniem wymagany pozytywny wynik badania wizualnego.');
   const g = document.createElement('div'); g.className = 'setgrid';
   [['material','Materiał podstawowy'],['spoiwo','Materiał dodatkowy'],['metoda_spawania','Metoda spawania'],['obrobka','Obróbka cieplna (T/N)'],['rodzaj_zlacza','Rodzaj złącza'],['sposob_magn','Sposób magnesowania'],['prad','Rodzaj prądu'],['lampa_uv','Lampa UV'],['oswietlenie_uv','Oświetlenie UV [µW/cm²]'],['wizualne','Badanie wizualne'],['poziom','Wymagany poziom jakości / akceptacji'],['temp','Temperatura [°C]'],['oswietlenie','Oświetlenie VIS [lx]']].forEach(([k, l]) => { const lb = document.createElement('label'); lb.textContent = l; lb.appendChild(inp(m.def[k], '', (v) => m.def[k] = v)); g.appendChild(lb); });
@@ -2987,16 +2986,14 @@ function bNewDaneGen(m, f){
   return dane;
 }
 function drawBSetGen(m){
-  const G = BGEN[m], s = bSettings(), o = bSettingsGen(m), host = $('bsethost'); host.replaceChildren(); bVarBar(m, o, host, () => drawBSetGen(m));
+  const G = BGEN[m], s = bSettings(), o = bSettingsGen(m), host = $('bsethost'); host.replaceChildren(); bNormFix(m, o); bVarBar(m, o, host, () => drawBSetGen(m));
   const box = (title, hint) => { const d = document.createElement('div'); d.className = 'setbox'; d.innerHTML = '<h3>'+eh(title)+'</h3>'+(hint ? '<p class="msg" style="margin:0 0 8px">'+eh(hint)+'</p>' : ''); host.appendChild(d); return d; };
   const inp = (val, ph, fn, ta) => { const e = document.createElement(ta ? 'textarea' : 'input'); if(ta) e.rows = 3; e.value = val||''; e.placeholder = ph||''; e.oninput = () => fn(e.value); return e; };
   const radio = (on, fn) => { const r = document.createElement('input'); r.type = 'radio'; r.name = 'gn'+m; r.checked = !!on; r.title = 'Domyślne'; r.style.width = 'auto'; r.onchange = fn; return r; };
   const delb = (fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = '✕'; b.onclick = fn; return b; };
   const add = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = fn; return b; };
-  const b2 = box('Normy i dokumenty powołane ('+m+')', 'Wiele wariantów (np. dla różnych poziomów akceptacji). Domyślny zaznaczony kółkiem.');
-  o.normy.forEach((z, i) => { const row = document.createElement('div'); row.className = 'setrow n';
-    row.append(radio(z.def, () => { o.normy.forEach((x) => x.def = false); z.def = true; }), inp(z.n, 'Nazwa wariantu', (v) => z.n = v), inp(z.t, 'Normy i procedura (każda w osobnym wierszu)', (v) => z.t = v, 1), delb(() => { if(o.normy.length>1){ o.normy.splice(i,1); if(!o.normy.some((x) => x.def)) o.normy[0].def = true; drawBSetGen(m); } })); b2.appendChild(row); });
-  b2.appendChild(add('+ Dodaj wariant', () => { o.normy.push({n:'', t:'', def:false}); drawBSetGen(m); }));
+  const b2 = box('Normy i dokumenty powołane', 'Normy i procedura tego wariantu ustawień (każda w osobnym wierszu). Inne normy = nowy wariant ustawień u góry.');
+  { const z = o.normy[0] || (o.normy[0] = {n:'Standard', t:'', def:true}); const ta = inp(z.t, 'Normy i procedura (każda w osobnym wierszu)', (x) => z.t = x, 1); ta.rows = 5; b2.appendChild(ta); }
   const b3 = box('Wartości domyślne nowego sprawozdania '+m, 'Domyślne wpisy do formularza – zawsze można je zmienić w konkretnym sprawozdaniu. Dane zależne od badania (aparat, źródło, czas, głowica…) wybierasz w sprawozdaniu.');
   const g = document.createElement('div'); g.className = 'setgrid';
   const lbl = {}; G.f1.concat(G.g3, G.g2.filter((x) => Array.isArray(x))).forEach((f) => { lbl[f[0]] = f[1]; }); lbl.temp = 'Temperatura [°C]';
@@ -3115,8 +3112,8 @@ function openBadEdit(id, note){
     + (ok ? '<p class="msg">Sprawozdanie zatwierdzone – dane są zablokowane. Możesz je wydrukować lub zapisać PDF na Dysku.</p>' : '')
     + '<fieldset><legend>Dane ze zlecenia</legend><div class="g w2" id="bdg1"></div></fieldset>'
     + '<fieldset><legend>Daty badania i wydania</legend><div class="g" id="bdg0"></div></fieldset>'
-    + (GEN ? '<fieldset><legend>'+GEN.leg3+'</legend><div class="g w2" id="bdg3"></div><div class="g w2"><label>Normy – wariant (z ustawień)<select id="bdn"></select></label></div></fieldset>' : VT ? '<fieldset><legend>Normy i wyposażenie</legend><div class="g w2" id="bdg3"></div><div class="g w2"><label>Normy – wariant (z ustawień)<select id="bdn"></select></label></div></fieldset>' : MT ? '<fieldset><legend>Technika badania, środki i normy</legend><div class="g w2" id="bdg3"></div><div class="g w2"><label>Zestaw środków wykrywających (z ustawień)<select id="bdz"></select></label><label>Normy – wariant (z ustawień)<select id="bdn"></select></label></div></fieldset>' : '<fieldset><legend>Preparaty, normy i wyposażenie</legend><div class="g w2">'
-      + '<label>Zestaw preparatów<select id="bdz"></select></label><label>Normy i dokumenty (wariant)<select id="bdn"></select></label>'
+    + (GEN ? '<fieldset><legend>'+GEN.leg3+'</legend><div class="g w2" id="bdg3"></div><div class="g w2"><label hidden>Normy – wariant (z ustawień)<select id="bdn"></select></label></div></fieldset>' : VT ? '<fieldset><legend>Normy i wyposażenie</legend><div class="g w2" id="bdg3"></div><div class="g w2"><label hidden>Normy – wariant (z ustawień)<select id="bdn"></select></label></div></fieldset>' : MT ? '<fieldset><legend>Technika badania, środki i normy</legend><div class="g w2" id="bdg3"></div><div class="g w2"><label>Zestaw środków wykrywających (z ustawień)<select id="bdz"></select></label><label hidden>Normy – wariant (z ustawień)<select id="bdn"></select></label></div></fieldset>' : '<fieldset><legend>Preparaty, normy i wyposażenie</legend><div class="g w2">'
+      + '<label>Zestaw preparatów<select id="bdz"></select></label><label hidden>Normy i dokumenty (wariant)<select id="bdn"></select></label>'
       + '<label class="s2">Penetrant<textarea id="bdp" rows="2"></textarea></label><label>Wywoływacz<textarea id="bdw" rows="2"></textarea></label><label>Zmywacz<textarea id="bdy" rows="2"></textarea></label>'
       + '<label class="s2">Normy i dokumenty powołane<textarea id="bdnt" rows="4"></textarea></label>'
       + '<label class="s2">Zastosowane wyposażenie pomiarowe (wiersz = pozycja)<textarea id="bdsp" rows="4"></textarea><select id="bdse" style="margin-top:4px"></select></label></div></fieldset>')
