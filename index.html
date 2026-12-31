@@ -3013,6 +3013,7 @@ function bNewDaneGen(m, f){
     data_badania:'', data_wydania:'', wykonawca:'', wykonawca_upr:'', wykonawca2:'', ocen:'', ocen_upr:'', rows:[]};
   G.defKeys.forEach((k) => { dane[k] = d[k]==null ? '' : d[k]; });
   dane.material = f.material||d.material; dane.spoiwo = f.spoiwo||bWps(d.spoiwo); dane.metoda_spawania = f.metoda_spawania||bWps(d.metoda_spawania); dane.poziom = f.poziom||d.poziom; if(f.rodzaj_zlacza) dane.rodzaj_zlacza = f.rodzaj_zlacza;
+  if(m==='UT' && !String(dane.defektoskop||'').trim()){ const ok1 = eqList(/defektoskop ultradź|defektoskop UT|ultradźw/i).filter((e) => !e.exp).sort((a, b) => String(b.iso).localeCompare(String(a.iso)))[0]; if(ok1) dane.defektoskop = ok1.base; } // defektoskop z ważnym przeglądem (wymóg użytkownika 31.12.2026)
   if(f.joints){ f.joints.forEach((j) => {
     if(m==='RT'){ // RT ze zlecenia: technika dobrana sama (elipsa dla Ø ≤ 100 mm i g ≤ 8 mm, inaczej obwodowo), wiersze = pozycje filmu
       const mm = /^\s*[Ø⌀φ]\s*([\d.,]+)\s*[x×]\s*([\d.,]+)/i.exec(String(j.wym||''));
