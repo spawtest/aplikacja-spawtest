@@ -3354,7 +3354,7 @@ function bEn(v){ let t = String(v==null ? '' : v); if(!t.trim()) return t; let c
 /* pola wymagane przez normy i procedury PB (wyd. 12.10.2026), których brakowało we wzorach sprawozdań */
 const B_EXTRA = {
   _: [['odstepstwa','Odstępstwa od normy / procedury:','Deviations:','brak / none']], // bez daty przyjęcia obiektu – badania u klienta (wymóg użytkownika 31.12.2026)
-  PT: [['cel','Cel badania:','Purpose of examination:','np. kontrola złączy spawanych po spawaniu']],
+  PT: [], // bez „Cel badania” (wymóg użytkownika 31.12.2026)
   MT: [['faza','Faza wytwarzania:','Production stage:','PO SPAWANIU'],['mt_pow','Stan powierzchni:','Surface condition:','np. oczyszczona szczotką drucianą'],['mt_pole','Rozstaw biegunów / pole styczne:','Pole spacing / field strength:','np. 100 mm / 2–6 kA/m (wskaźnik strumienia)'],['mt_szczat','Pole szczątkowe:','Residual field:','nie dotyczy (AC) / n/a (AC)']],
   VT: [['faza','Faza wytwarzania:','Production stage:','PO SPAWANIU'],['vt_pow','Stan powierzchni:','Surface condition:','np. oczyszczona szczotką drucianą']],
   UT: [['ut_uklad','Punkty odniesienia / układ współrzędnych:','Reference points / coordinate system:','wg PB/UT/4 rys. 5 (x – wzdłuż spoiny od pkt 0, y – od osi spoiny, z – głębokość)']],
