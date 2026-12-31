@@ -93,7 +93,7 @@ footer{color:var(--muted);font-size:12px}
 .rp .rh th,.rp .rh td.h{font:bold 6.8pt "Times New Roman",serif;text-align:center;vertical-align:middle;line-height:1.1}
 .rp .rh th i,.rp .rh td.h i{display:block;font-weight:normal}
 #bdufig{grid-column:1/-1;background:#fff;color:#000;border-radius:6px}#bdufig .upos{width:auto;border-collapse:collapse;font:8pt Arial}#bdufig .upos td{border:.5pt solid #000;padding:2px 6px;text-align:center;min-width:16px}#bdufig{padding:4px;overflow-x:auto}#bdufig>div{zoom:1.3}#bdufig [data-n]{cursor:pointer}#bdufig td[data-n]:hover,#bdufig .uhs:hover{background:rgba(255,200,0,.35)}#bdufig .uhs{outline:1px dashed rgba(0,90,200,.35)}#bdufig .uhs.on{background:rgba(255,190,0,.45);outline:1.5px solid #c98a00}
-.rp .upos{border-collapse:collapse;font:7pt Arial;width:auto}.rp .upos td{border:.5pt solid #000;padding:.3mm 1.6mm;text-align:center;min-width:5mm}
+.rp .upos{border-collapse:collapse;font:7pt Arial;width:auto}.rp .upos td{border:.5pt solid #000;padding:.3mm .5mm;white-space:nowrap;text-align:center;min-width:5mm}
 .rp .rr td{height:5.0mm;font:8.4pt Arial,Helvetica,sans-serif;text-align:center;vertical-align:middle;padding:0 2pt;line-height:1.1}
 .rp .rr td.b{font-weight:bold}
 .rp .foot{font-size:6.2pt;line-height:1.2;margin-top:auto;display:flex;gap:4mm;padding-top:1mm}
@@ -3088,7 +3088,7 @@ const UT_HS = {"A": {"1": [9.3, 37.9, 13.1, 18.9], "5": [29.5, 39, 6.4, 17.9], "
 function bUtFig(d){
   const on = (s) => new Set(String(s||'').split(/[,;\s]+/).map((x) => parseInt(x,10)).filter((x) => x>0)), W = on(d.poz_wzd), P = on(d.poz_pop);
   const pic = (k, w) => '<span style="position:relative;display:inline-block;width:'+w+';vertical-align:top;line-height:0"><img src="'+UT_FIG[k]+'" style="width:100%;display:block" alt="">'+Object.entries(UT_HS[k]||{}).map(([n, r]) => '<span class="uhs'+(W.has(+n) || P.has(+n) ? ' on' : '')+'" data-n="'+n+'" style="position:absolute;left:'+r[0]+'%;top:'+r[1]+'%;width:'+r[2]+'%;height:'+r[3]+'%"></span>').join('')+'</span>';
-  const tbl = (from, to, S) => { let a = '<tr><td><i>Position</i></td>', b = '<tr><td><i>Probe</i></td>'; for(let i=from;i<=to;i++){ a += '<td>'+i+'</td>'; b += '<td data-n="'+i+'">'+(S.has(i) ? 'X' : '&nbsp;')+'</td>'; } return '<table class="upos">'+a+'</tr>'+b+'</tr></table>'; };
+  const tbl = (from, to, S) => { let a = '<tr><td><i>Position</i></td>', b = '<tr><td><i>Probe</i></td>'; for(let i=from;i<=to;i++){ a += '<td>'+i+'</td>'; b += '<td data-n="'+i+'">'+(S.has(i) ? 'X' : '&nbsp;')+'</td>'; } return '<table class="upos" style="table-layout:fixed;width:auto"><colgroup><col style="width:14mm">'+'<col style="width:6.5mm">'.repeat(to-from+1)+'</colgroup>'+a+'</tr>'+b+'</tr></table>'; }; // stałe szerokości – tabelki 1–5 i 6–10 równe (31.12.2026)
   const hd = (pl, en) => '<div style="font:bold 8pt Times New Roman,serif;line-height:1.15">'+pl+'<br><i>'+en+'</i></div>';
   return '<div style="border:.5pt solid #000;border-top:0;padding:1mm 2mm;font:7.5pt Arial"><div style="margin:0 0 1mm"><b>Poziomy badania:</b> <i>Testing levels:</i> '+eh(d.poziom_badania||'')+'</div>'
    + '<div style="display:flex;gap:4mm;align-items:flex-start">'
