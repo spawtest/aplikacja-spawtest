@@ -349,7 +349,9 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
     <form id="lgf" autocomplete="on">
       <label>Imię<input id="lgi" name="imie" autocomplete="given-name" required></label>
       <label class="lgn-wrap">Nazwisko<input id="lgn" name="nazwisko" autocomplete="family-name" required></label>
+      <input id="lgu" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
       <label>Hasło<input id="lgp" name="haslo" type="password" autocomplete="current-password" required></label>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0 2px"><input type="checkbox" id="lgrem" checked style="width:auto;margin:0"> Zapamiętaj mnie na tym urządzeniu (30 dni)</label>
       <button type="submit" class="lgmain" id="lggo">Zaloguj</button>
       <button type="button" id="lgkl" style="background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;margin-top:6px">Klient laboratorium? Zaloguj się loginem</button>
     </form>
@@ -5344,7 +5346,7 @@ function showLogin(msg, boot){
   $('login').hidden = false; $('lgf').hidden = !!boot; $('lgboot').hidden = !boot;
   lgMsg(msg||''); setTimeout(() => { const f = boot ? $('lbi') : ($('lgi').value ? $('lgp') : $('lgi')); if(f) f.focus(); }, 50);
 }
-function sesExpired(){ if(!SES) return; sesClear(); showLogin('Sesja wygasła – zaloguj się ponownie.'); }
+function sesExpired(){ if(!SES) return; sesClear(); showLogin('Sesja wygasła – zaloguj się ponownie.'); lgAuto(); }
 function enterApp(){
   const me = (SES && SES.me) || {};
   document.body.classList.remove('nolog'); document.body.classList.add('zal'); $('login').hidden = true;
@@ -5388,14 +5390,31 @@ async function authStart(){
     if(o.nousers){ showLogin('', true); return; }
     if(o.me){ sesSet(Object.assign({}, SES, {me:o.me})); enterApp(); return; }
     showLogin('Skrypt Google jest w starej wersji – wklej najnowszy Code.gs i wdróż „Nową wersję”.');
-  }catch(e){ showLogin(e.needlogin ? '' : 'Brak połączenia ze skryptem Google ('+e.message+').'); }
+  }catch(e){ showLogin(e.needlogin ? '' : 'Brak połączenia ze skryptem Google ('+e.message+').'); if(e.needlogin) lgAuto(); }
+}
+/* zapamiętanie logowania: menedżer haseł przeglądarki (PasswordCredential – Chrome/Edge pyta „Zapisać hasło?”) + długa sesja na serwerze; po wygaśnięciu sesji ciche ponowne logowanie */
+const PAM_LS = 'spw-pam-v1';
+function lgRemember(pam, im, nz, kl, pw){
+  const id = kl ? im : (im+' '+nz).trim(); $('lgu').value = id;
+  try{ if(pam) localStorage.setItem(PAM_LS, JSON.stringify({i:im, n:nz, kl:!!kl})); else localStorage.removeItem(PAM_LS); }catch(e){}
+  try{ if(window.PasswordCredential && navigator.credentials && navigator.credentials.store) navigator.credentials.store(new PasswordCredential({id, password:pw, name:kl ? 'SPAWTEST – klient '+im : 'SPAWTEST – '+id})).catch(() => {}); }catch(e){}
+}
+let PAM_TRIED = false;
+async function lgAuto(){ // ciche logowanie zapamiętanym hasłem (tylko gdy zaznaczono „Zapamiętaj mnie”)
+  if(PAM_TRIED) return false; PAM_TRIED = true; let u = null; try{ u = JSON.parse(localStorage.getItem(PAM_LS)||'null'); }catch(e){}
+  if(!u || !window.PasswordCredential || !navigator.credentials || !navigator.credentials.get) return false;
+  try{ const c = await navigator.credentials.get({password:true, mediation:'silent'}); if(!c || !c.password) return false;
+    const o = await scriptCall('login', {imie:u.i, nazwisko:u.kl ? '' : u.n, haslo:c.password, pam:'1'}); if(!o || !o.tok) return false;
+    sesSet({tok:o.tok, me:o.me}); lgMsg(''); enterApp(); return true; }catch(e){ return false; }
 }
 $('lglogo').src = document.querySelector('#lhp img[data-p="logo"]').src;
 $('lgf').onsubmit = async (ev) => {
   ev.preventDefault(); const b = $('lggo'); b.disabled = true; lgMsg('Loguję…', true);
   try{
-    const kl = $('login').classList.contains('kl'), o = await scriptCall('login', {imie:$('lgi').value.trim(), nazwisko:kl ? '' : $('lgn').value.trim(), haslo:$('lgp').value});
+    const kl = $('login').classList.contains('kl'), im = $('lgi').value.trim(), nz = kl ? '' : $('lgn').value.trim(), pw = $('lgp').value, pam = $('lgrem').checked;
+    const o = await scriptCall('login', {imie:im, nazwisko:nz, haslo:pw, pam:pam ? '1' : '0'});
     if(o.nousers){ showLogin('', true); return; }
+    lgRemember(pam, im, nz, kl, pw);
     sesSet({tok:o.tok, me:o.me}); $('lgp').value = ''; lgMsg(''); enterApp();
   }catch(e){ lgMsg(e.message); $('lgp').select(); }
   finally{ b.disabled = false; }
@@ -5413,7 +5432,7 @@ $('lgboot').onsubmit = async (ev) => {
     sesSet({tok:o.tok, me:o.me}); ['lbp','lbp2','lbo'].forEach((k) => $(k).value = ''); lgMsg(''); enterApp();
   }catch(e){ lgMsg(e.message); }
 };
-$('nlogout').onclick = async () => { const t = sesTok(); sesClear(); try{ if(t) await scriptCall('logout', {tok:t}); }catch(e){} location.reload(); };
+$('nlogout').onclick = async () => { const t = sesTok(); sesClear(); try{ localStorage.removeItem(PAM_LS); if(navigator.credentials && navigator.credentials.preventSilentAccess) navigator.credentials.preventSilentAccess(); }catch(e){} try{ if(t) await scriptCall('logout', {tok:t}); }catch(e){} location.reload(); };
 // --- zarządzanie kontami (administrator) ---
 const DOST_TXT = {admin:'administrator', pelny:'pełny', badania:'tylko Badania', klient:'klient (panel sprawozdań)'}; let USR_KL = [];
 function usrDraw(list){
