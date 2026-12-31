@@ -2244,6 +2244,7 @@ const BAD = {rows:[], settings:null, loaded:false, tab:'rt', q:'', st:'', proj:(
 /* projekty z osobnym rejestrem i numeracją sprawozdań (wymóg użytkownika 31.12.2026: projekt Veolia – 001/RT/VEN/26); lista musi być zgodna z BAD_PROJ w Code.gs */
 const B_PROJ = {VEN:'Projekt Veolia Energia Łódź (VEN)'};
 const bProjDetect = (...t) => { const x = t.map((v) => String(v||'')).join(' '); return /veolia|PL\s*1061|\benrem\b|energomonta[żz]\s+p[óo]łnoc|EMPB\b|\b\d{3}[A-Z]{3}\d{2}[A-Z]{2}\d{3}\b/i.test(x) ? 'VEN' : ''; }; // + zleceniodawcy projektu ENREM i Energomontaż Północ Bełchatów (wymóg użytkownika 31.12.2026) oraz kody KKS elementów (np. 420NDK20BR070) // zlecenie na projekt Veolia: obiekt „PL1061 CHP Veolia Energia Łódź” (zlecenia Polimex 069, 072/PxE)
+const bProjAsk = (pj, ask) => { if(BAD.proj) return BAD.proj; if(!pj) return ''; if(ask && ask.done) return ask.v; const v = confirm('To zlecenie wygląda na projekt Veolia (obiekt PL1061 / Polimex, ENREM, Energomontaż Północ albo kod KKS elementu).\n\nOK – szkice do rejestru „Projekt Veolia” (numer …/VEN/rr, klient Polimex Energetyka).\nAnuluj – szkice do rejestru ogólnego SPAWTEST z klientem ze zlecenia.') ? pj : ''; if(ask){ ask.done = true; ask.v = v; } return v; }; // wybór przy zleceniu rozpoznanym jako Veolia (rejestr ogólny wybrany u góry)
 const bProj = (r) => { const k = bDane(r).projekt||''; return B_PROJ[k] ? k : ''; };
 const bProjStart = (pj, met, rok) => { const n = parseInt(((bSettings().projStart||{})[pj+'/'+met+'/'+rok]), 10); return pj && n>0 ? n : 1; };
 function bProjNumDlg(){ const pj = BAD.proj; if(!pj) return; const s = bSettings(); s.projStart = s.projStart || {}; const y0 = new Date().getFullYear();
@@ -2669,7 +2670,7 @@ function openBadNew(mode){
   const cur = curMet(), boxes = [];
   B_METS.forEach(([m, l]) => { const lb = document.createElement('label'); lb.style.cssText = 'display:flex;gap:5px;align-items:center;font-size:13px'; const c = document.createElement('input'); c.type = 'checkbox'; c.name = 'bnm'; c.value = m; c.checked = manual && m===cur; c.style.width = 'auto'; boxes.push(c); lb.append(c, document.createTextNode(l)); dlg.querySelector('#bnmet').appendChild(lb); });
   const chosen = () => boxes.filter((c) => c.checked).map((c) => c.value);
-  const create = async (f, fileId, note, quiet) => { f = Object.assign({metoda:curMet()}, f); f.projekt = BAD.proj || bProjDetect(f.obiekt, f.element, f.miejsce, f.klient, f.klient_nazwa, f.nr_zlecenia); const dn = bNewDane(f), o = await badSave('add', '', {metoda:f.metoda, plik_zlecenia:fileId||'', element:f.element||'', klient:dn.projekt ? dn.klient : (f.klient||''), nr_zlecenia:f.nr_zlecenia||'', obiekt:dn.projekt ? dn.obiekt : (f.obiekt||''), data_zlecenia:f.data_zlecenia||'', dane:JSON.stringify(dn)}); if(quiet) return o.id; dlg.close(); openBadEdit(o.id, note); };
+  const pjAsk = {}; const create = async (f, fileId, note, quiet) => { f = Object.assign({metoda:curMet()}, f); f.projekt = bProjAsk(bProjDetect(f.obiekt, f.element, f.miejsce, f.klient, f.klient_nazwa, f.nr_zlecenia), pjAsk); const dn = bNewDane(f), o = await badSave('add', '', {metoda:f.metoda, plik_zlecenia:fileId||'', element:f.element||'', klient:dn.projekt ? dn.klient : (f.klient||''), nr_zlecenia:f.nr_zlecenia||'', obiekt:dn.projekt ? dn.obiekt : (f.obiekt||''), data_zlecenia:f.data_zlecenia||'', dane:JSON.stringify(dn)}); if(quiet) return o.id; dlg.close(); openBadEdit(o.id, note); };
   const row = dlg.querySelector('#bnrow');
   if(manual){
     const kw = document.createElement('label'); kw.style.cssText = 'display:block;margin:0 0 8px;font-size:13px'; kw.textContent = 'Klient (opcjonalnie – formularz weźmie wariant ustawień domyślnych przypisany do klienta)'; const ksel = document.createElement('select'); ksel.style.cssText = 'display:block;margin-top:4px;max-width:100%'; ksel.add(new Option('– bez klienta (wariant domyślny) –', '')); (bSettings().klienci||[]).forEach((k, i) => { if(k.n) ksel.add(new Option(k.n, i)); }); kw.appendChild(ksel); row.appendChild(kw);
@@ -3955,11 +3956,11 @@ function openZl(id, note){
     if(!confirm('Utworzyć szkice sprawozdań?\n\n'+plan.map((p) => '• '+p.m+(p.el ? ' – '+p.el : '')+': '+p.rows.length+' złączy ('+p.rows.slice(0,8).map((r) => r.nr).join(', ')+(p.rows.length>8 ? ' …' : '')+')').join('\n'))) return;
     busy(true); const made = [];
     try{
-      const items = [];
+      const items = [], pjAsk = {};
       for(const p of plan){
         BAD.forceMet = p.m;
         const pr = Object.assign({}, x.h, {layout:'zl'}), g = {name:uniqJ(p.rows.map((r) => r.elem), ' + ') || x.h.element || '(bez nazwy)', rows:p.rows.map((r) => ({nr:r.nr, wym:zlWym(r), mat:r.mat, spoiwo:r.spoiwo, msp:r.msp, kryt:String(r.kryt||'').trim().toUpperCase(), typ:r.typ, obrobka:/^(N|N\s*\/\s*D|NIE|-)$/i.test(String(r.obrobka||'').trim()) ? 'N' : String(r.obrobka||'').trim() ? 'T' : '', cecha:String(r.cecha||'').trim(), uwagi:[r.uw, x.cechaSpr && String(r.cecha||'').trim() ? 'spawacz '+String(r.cecha).trim() : ''].map((v) => String(v||'').trim()).filter(Boolean).join('; ')}))};
-        const f = bFieldsFromGroup(pr, g); f.metoda = p.m; f.projekt = BAD.proj || bProjDetect(x.h.obiekt, x.h.miejsce, f.obiekt, f.element, f.klient, f.klient_nazwa, f.nr_zlecenia);
+        const f = bFieldsFromGroup(pr, g); f.metoda = p.m; f.projekt = bProjAsk(bProjDetect(x.h.obiekt, x.h.miejsce, f.obiekt, f.element, f.klient, f.klient_nazwa, f.nr_zlecenia), pjAsk);
         const dane = Object.assign(bNewDane(f), {zlecenie_id:id});
         const it = {metoda:p.m, plik_zlecenia:z0.plik_zlecenia||'', element:f.element||'', klient:dane.projekt ? dane.klient : (f.klient||''), nr_zlecenia:f.nr_zlecenia||'', obiekt:dane.projekt ? dane.obiekt : (f.obiekt||''), data_zlecenia:f.data_zlecenia||'', dane:JSON.stringify(dane)};
         items.push(it);
