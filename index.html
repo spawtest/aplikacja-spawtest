@@ -68,6 +68,7 @@ footer{color:var(--muted);font-size:12px}
 #bdlg .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 12px;margin:8px 0}
 #bdlg .g.w2 .s2{grid-column:span 2}
 #bdlg label{display:block;font-size:12px;color:var(--muted)}
+#bjdlg label,#bjdlg2 label{display:block;font-size:12px;color:var(--muted)}#bjdlg2 label[hidden]{display:none}#bjdlg input,#bjdlg select,#bjdlg2 input,#bjdlg2 select{display:block;width:100%;box-sizing:border-box;margin-top:3px}
 #bdlg input,#bdlg select,#bdlg textarea{display:block;width:100%;margin-top:3px;font:inherit;font-size:13px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;box-sizing:border-box}
 #bdlg fieldset{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:6px 12px 10px}
 #bdlg legend{font-size:13px;font-weight:600;padding:0 6px}
@@ -2891,6 +2892,34 @@ function bRtReplan(d, i, tc, oldTc, oldWym){
   d.rows.splice(a, b-a+1, ...rows);
   return {tc:pl.tc, n:rows.length, W:pl.W};
 }
+function bJointDlg(d, MET, done){ // PT, MT, VT, UT – „+ wiersz” jak w RT: rura z listy DN/grubości albo blacha / element niestandardowy z długością spoiny (wymóg użytkownika 31.12.2026)
+  let dlg = document.getElementById('bjdlg2'); if(dlg) dlg.remove();
+  dlg = document.createElement('dialog'); dlg.id = 'bjdlg2'; dlg.style.cssText = 'border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);padding:18px;width:min(94vw,540px)';
+  const lastNr = (d.rows||[]).map((r) => parseInt(r.nr, 10)).filter((n) => n>0).reduce((a, b) => Math.max(a, b), 0);
+  dlg.innerHTML = '<h3 style="margin:0 0 8px">Dodaj złącze</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px">'
+    + '<label style="grid-column:1/-1">Rodzaj elementu<select id="bkt"><option value="r">Rura – średnica i grubość ścianki</option><option value="b">Blacha / element niestandardowy – długość spoiny</option></select></label>'
+    + '<label>Nr spoiny / złącza *<input id="bkn" type="text"></label>'
+    + '<label class="jkr">Średnica zewnętrzna [mm] *<input id="bkod" type="text" list="bkodl" placeholder="wybierz lub wpisz"></label>'
+    + '<label class="jkr">Grubość ścianki [mm]<input id="bkg" type="text" list="bkgl" placeholder="wybierz lub wpisz"></label>'
+    + '<label class="jkb" hidden>Długość spoiny [mm] *<input id="bkl" type="text" inputmode="decimal"></label>'
+    + '<label class="jkb" hidden>Grubość [mm] (opcjonalnie)<input id="bkg2" type="text" inputmode="decimal"></label>'
+    + '</div><datalist id="bkodl"></datalist><datalist id="bkgl"></datalist><p class="msg" id="bkinfo" style="margin:10px 0 0"></p>'
+    + '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="bkok">Dodaj i następne</button><button type="button" id="bkok1">Dodaj i zamknij</button><button type="button" id="bkx">Zamknij</button></div>';
+  document.body.appendChild(dlg);
+  const q = (x) => dlg.querySelector(x), T = q('#bkt'), N = q('#bkn'), OD = q('#bkod'), G = q('#bkg'), L = q('#bkl'), G2 = q('#bkg2'), info = q('#bkinfo');
+  const f1 = (v) => String(Math.round(v*100)/100).replace('.',',');
+  N.value = lastNr ? String(lastNr+1) : String((d.rows||[]).length+1);
+  RT_ODS.forEach((v, i) => q('#bkodl').appendChild(new Option('DN '+RT_DNS[i]+' – Ø '+f1(v)+' mm ('+RT_DNI[i]+'")', f1(v))));
+  const fillG = () => { const dl = q('#bkgl'); dl.replaceChildren(); rtSchFor(bNum(OD.value)).forEach((p) => dl.appendChild(new Option('Sch '+p[0]+' – '+p[1].replace('.',',')+' mm', p[1].replace('.',',')))); };
+  const wym = () => { if(T.value==='r'){ const od = bNum(OD.value), t = bNum(G.value); if(!(od>0)) return ''; return 'Ø '+f1(od)+(t>0 ? ' x '+f1(t) : ''); } const l = bNum(L.value), t = bNum(G2.value); if(!(l>0)) return ''; return 'dł. '+f1(l)+' mm'+(t>0 ? ', g = '+f1(t) : ''); };
+  const upd = () => { const b = T.value==='b'; dlg.querySelectorAll('.jkr').forEach((e) => e.hidden = b); dlg.querySelectorAll('.jkb').forEach((e) => e.hidden = !b); const w = wym(); info.className = 'msg'; info.innerHTML = w ? 'Wymiar w sprawozdaniu: <b>'+eh(w)+'</b>' : (b ? 'Wpisz długość spoiny w mm.' : 'Wybierz lub wpisz średnicę (grubość z listy Sch albo wpisana).'); };
+  T.onchange = upd; OD.oninput = () => { fillG(); upd(); }; [G, L, G2].forEach((e) => e.oninput = upd); upd(); fillG();
+  const add = (close) => { const w = wym(); if(!String(N.value).trim()){ info.textContent = 'Wpisz numer spoiny.'; info.className = 'msg err'; return; } if(!w){ info.textContent = T.value==='b' ? 'Wpisz długość spoiny w mm.' : 'Wpisz średnicę.'; info.className = 'msg err'; return; }
+    d.rows.push(newRow(String(N.value).trim(), w, String(d.poziom||'').trim() || '-')); if(done) done();
+    if(close){ dlg.close(); dlg.remove(); return; } const n = parseInt(N.value, 10); N.value = n>0 ? String(n+1) : ''; info.textContent = 'Dodano: '+w+'. Wpisz następne złącze albo zamknij.'; info.className = 'msg'; N.focus(); N.select(); };
+  q('#bkok').onclick = () => add(false); q('#bkok1').onclick = () => add(true); q('#bkx').onclick = () => { dlg.close(); dlg.remove(); };
+  dlg.showModal(); setTimeout(() => OD.focus(), 50);
+}
 function bRtJointDlg(d, done){
   let dlg = document.getElementById('bjdlg'); if(dlg) dlg.remove();
   dlg = document.createElement('dialog'); dlg.id = 'bjdlg'; dlg.style.cssText = 'border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);padding:18px;width:min(94vw,560px)';
@@ -3206,7 +3235,7 @@ function openBadEdit(id, note){
   }
   const wk = $d('#bdwk'); wk.add(new Option('— wybierz —','')); pers.forEach((p) => wk.add(new Option(p.osoba+' ('+p.upr+')', p.osoba)));
   if(d.wykonawca && ![...wk.options].some((o) => o.value===d.wykonawca)) wk.add(new Option(d.wykonawca, d.wykonawca)); wk.value = d.wykonawca||''; wk.disabled = ok;
-  if(!ok){ d.zatw = ''; d.zatw_upr = ''; d.zatw_stan = ''; ['#bdzt','#bdzu','#bdzs'].forEach((q) => { const l = $d(q).closest('label'); if(l) l.hidden = true; }); const zi = document.createElement('p'); zi.className = 'msg'; zi.style.gridColumn = '1/-1'; zi.textContent = 'Zatwierdzający wpisze się sam przy zatwierdzeniu w rejestrze: Krzysztof Basiewicz albo Jacek Sobolewski (osoba, która kliknie „Zatwierdź”). Do tego czasu sprawozdanie czeka w rejestrze ze statusem „Do zatwierdzenia”.'; const lb0 = $d('#bdzt').closest('label'); if(lb0) lb0.parentNode.appendChild(zi); } else if(false){ const z0 = B_ZATW.filter((x) => x.osoba===d.zatw)[0]; if(z0 && d.zatw_stan==='Kierownik Laboratorium'){ d.zatw_stan = ''; d.zatw_upr = z0.upr; } } // szkice sprzed 30.12 – nowy zapis zatwierdzającego
+  if(!ok){ d.zatw = ''; d.zatw_upr = ''; d.zatw_stan = ''; ['#bdzt','#bdzu','#bdzs'].forEach((q) => { const l = $d(q).closest('label'); if(l){ l.hidden = true; l.style.display = 'none'; } }); const zi = document.createElement('p'); zi.className = 'msg'; zi.style.gridColumn = '1/-1'; zi.textContent = 'Zatwierdzający wpisze się sam przy zatwierdzeniu w rejestrze: Krzysztof Basiewicz albo Jacek Sobolewski (osoba, która kliknie „Zatwierdź”). Do tego czasu sprawozdanie czeka w rejestrze ze statusem „Do zatwierdzenia”.'; const lb0 = $d('#bdzt').closest('label'); if(lb0) lb0.parentNode.appendChild(zi); } else if(false){ const z0 = B_ZATW.filter((x) => x.osoba===d.zatw)[0]; if(z0 && d.zatw_stan==='Kierownik Laboratorium'){ d.zatw_stan = ''; d.zatw_upr = z0.upr; } } // szkice sprzed 30.12 – nowy zapis zatwierdzającego
   const zt = $d('#bdzt'), zu = $d('#bdzu'), zst = $d('#bdzs'); B_ZATW.forEach((z) => zt.add(new Option(z.osoba, z.osoba))); if(!B_ZATW.some((z) => z.osoba===d.zatw)) zt.add(new Option(d.zatw, d.zatw)); zt.value = d.zatw; zu.value = d.zatw_upr||''; zst.add(new Option('— bez stanowiska —', '')); B_STAN.forEach((s) => zst.add(new Option(s, s))); if(d.zatw_stan && !B_STAN.includes(d.zatw_stan)) zst.add(new Option(d.zatw_stan, d.zatw_stan)); zst.value = d.zatw_stan||''; zt.disabled = zu.disabled = zst.disabled = ok;
   zt.onchange = () => { const z = B_ZATW.filter((x) => x.osoba===zt.value)[0]; d.zatw = zt.value; d.zatw_upr = bZUpr(zt.value, d.metoda); if(z) d.zatw_stan = z.stan||''; zu.value = d.zatw_upr; zst.value = d.zatw_stan; warn(); };
   zu.oninput = () => d.zatw_upr = zu.value; zst.onchange = () => d.zatw_stan = zst.value;
@@ -3274,7 +3303,7 @@ function openBadEdit(id, note){
   const dl = document.createElement('datalist'); dl.id = 'bdwl'; { const dv = document.createElement('datalist'); dv.id = 'bdwv'; ['-','2017 – pory','2011 – rzadzizna','401 – brak przetopu','5011 – podtopienie','5214 – niepełne wypełnienie','507 – przesunięcie','2021 – pory powierzchniowe'].forEach((o) => dv.appendChild(new Option(o))); dlg.appendChild(dv); } ['-','L','nL','L, nL'].forEach((o) => dl.appendChild(new Option(o))); dlg.appendChild(dl);
   $d('#bdgen').disabled = ok; $d('#bdadd').disabled = ok; $d('#bdall').disabled = ok;
   $d('#bdgen').onclick = () => { pickJoints($d('#bdzak').value).forEach((nr) => d.rows.push(newRow(nr, '', String(d.poziom||'').trim() || '-'))); $d('#bdzak').value = ''; drawRows(); warn(); };
-  $d('#bdadd').onclick = () => { if(MET==='RT') return bRtJointDlg(d, (tc, nn) => { d.rt_tech = tc; const ts = $d('#bdrttech'); if(ts) ts.value = tc; drawRows(); warn(); }); d.rows.push(newRow(d.rows.length+1, '', String(d.poziom||'').trim() || '-')); drawRows(); };
+  $d('#bdadd').onclick = () => { if(MET==='RT') return bRtJointDlg(d, (tc, nn) => { d.rt_tech = tc; const ts = $d('#bdrttech'); if(ts) ts.value = tc; drawRows(); warn(); }); bJointDlg(d, MET, () => { drawRows(); warn(); }); };
   $d('#bdall').onclick = () => { if(GEN){ d.rows.forEach((r) => { r.wynik = r.wynik==='NA' ? 'NA' : 'A'; if(!r.ocena || r.ocena==='-') r.ocena = d.poziom || '-'; GEN.dash.forEach((k) => { if(!r[k]) r[k] = '-'; }); }); drawRows(); return; } d.rows.forEach((r) => { if(!r.wada || r.wada==='-'){ r.wada = '-'; r.wymiar = '-'; r.ocena = d.poziom || '-'; r.wynik = 'A'; } }); drawRows(); };
   { // daty nad parametrami (wymóg użytkownika) + opcjonalny zakres „do” – parametry (aktywność źródła, temperatura) liczone z daty początkowej
     const g0 = $d('#bdg0'), mv = (k) => { const e = dlg.querySelector('[data-k='+k+']'); const lb = e && e.closest('label'); if(lb && g0) g0.appendChild(lb); return e; };
