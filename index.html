@@ -92,6 +92,7 @@ footer{color:var(--muted);font-size:12px}
 .rp .ttl2{font:bold 10.5pt "Times New Roman",serif;text-align:center;padding:0 0 2pt}
 .rp .rh th,.rp .rh td.h{font:bold 6.8pt "Times New Roman",serif;text-align:center;vertical-align:middle;line-height:1.1}
 .rp .rh th i,.rp .rh td.h i{display:block;font-weight:normal}
+#bdufig{grid-column:1/-1;background:#fff;color:#000;border-radius:6px}#bdufig .upos{border-collapse:collapse;font:8pt Arial}#bdufig .upos td{border:.5pt solid #000;padding:2px 6px;text-align:center;min-width:16px}#bdufig [data-n]{cursor:pointer}#bdufig td[data-n]:hover,#bdufig g[data-n]:hover rect{fill:#ffe9a8;background:#ffe9a8}
 .rp .upos{border-collapse:collapse;font:7pt Arial;width:auto}.rp .upos td{border:.5pt solid #000;padding:.3mm 1.6mm;text-align:center;min-width:5mm}
 .rp .rr td{height:5.0mm;font:8.4pt Arial,Helvetica,sans-serif;text-align:center;vertical-align:middle;padding:0 2pt;line-height:1.1}
 .rp .rr td.b{font-weight:bold}
@@ -3083,8 +3084,8 @@ function bStdFoot(d, def){ // PT, MT, VT, UT – układ jak w RT (wymóg użytko
 }
 function bUtFig(d){
   const on = (s) => new Set(String(s||'').split(/[,;\s]+/).map((x) => parseInt(x,10)).filter((x) => x>0)), W = on(d.poz_wzd), P = on(d.poz_pop);
-  const box = (n, x, y, w, h, rot) => { const u = W.has(n) || P.has(n); return '<g'+(rot ? ' transform="rotate('+rot+' '+(x+w/2)+' '+(y+h/2)+')"' : '')+'><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(u ? '#bbb' : '#fff')+'" stroke="#000" stroke-width="'+(u ? 1.4 : .7)+'"/><text x="'+(x+w/2)+'" y="'+(y+h/2+3)+'" font-size="8" text-anchor="middle" font-family="Arial" transform="'+(rot ? 'rotate('+(-rot)+' '+(x+w/2)+' '+(y+h/2)+')' : '')+'">'+n+'</text></g>'; };
-  const tbl = (from, to, S) => { let a = '<tr><td>Position</td>', b = '<tr><td>Probe</td>'; for(let i=from;i<=to;i++){ a += '<td>'+i+'</td>'; b += '<td>'+(S.has(i) ? 'X' : '&nbsp;')+'</td>'; } return '<table class="upos">'+a+'</tr>'+b+'</tr></table>'; };
+  const box = (n, x, y, w, h, rot) => { const u = W.has(n) || P.has(n); return '<g data-n="'+n+'"'+(rot ? ' transform="rotate('+rot+' '+(x+w/2)+' '+(y+h/2)+')"' : '')+'><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(u ? '#bbb' : '#fff')+'" stroke="#000" stroke-width="'+(u ? 1.4 : .7)+'"/><text x="'+(x+w/2)+'" y="'+(y+h/2+3)+'" font-size="8" text-anchor="middle" font-family="Arial" transform="'+(rot ? 'rotate('+(-rot)+' '+(x+w/2)+' '+(y+h/2)+')' : '')+'">'+n+'</text></g>'; };
+  const tbl = (from, to, S) => { let a = '<tr><td>Position</td>', b = '<tr><td>Probe</td>'; for(let i=from;i<=to;i++){ a += '<td>'+i+'</td>'; b += '<td data-n="'+i+'">'+(S.has(i) ? 'X' : '&nbsp;')+'</td>'; } return '<table class="upos">'+a+'</tr>'+b+'</tr></table>'; };
   const svg = '<svg viewBox="0 0 560 150" style="width:100%;height:46mm" xmlns="http://www.w3.org/2000/svg" font-family="Arial">'
    + '<text x="4" y="10" font-size="9" font-weight="bold">Przeszukiwanie wzdłużne: <tspan font-style="italic">longitudinal</tspan></text>'
    + '<polygon points="60,52 110,52 100,100 70,100" fill="#fff" stroke="#000"/><rect x="10" y="52" width="50" height="48" fill="#eee" stroke="#000"/><rect x="110" y="52" width="50" height="48" fill="#eee" stroke="#000"/>'
@@ -3206,6 +3207,12 @@ function openBadEdit(id, note){
         const sync = () => { const parts = String(gi.value||'').split(/\s*;\s*/).filter(Boolean); S.forEach((s1, j) => { const v = parts[j]||''; if(v && ![...s1.options].some((o) => o.value===v)) s1.add(new Option(v+' (spoza listy głowic)', v)); s1.value = v; }); };
         S.forEach((s1) => { s1.onchange = () => { const v = S.map((x) => x.value).filter(Boolean).join('; '); gi.value = v; d.glowica = v; d.ut_glAuto = v ? '#reczny' : ''; warn(); }; });
         gi.closest('label').classList.add('s2'); gi.closest('label').appendChild(box); gi._sync = sync; gi.addEventListener('input', () => { d.ut_glAuto = '#reczny'; sync(); }); sync(); }
+      const pw = $d('#bdg3 [data-k=poz_wzd]'), pp = $d('#bdg3 [data-k=poz_pop]'); if(pw && pp){ // pozycje głowic – klikane rysunki jak w sprawozdaniu (wymóg użytkownika 31.12.2026)
+        pw.closest('label').style.display = 'none'; pp.closest('label').style.display = 'none';
+        const fg = document.createElement('div'); fg.id = 'bdufig'; const hint = document.createElement('div'); hint.className = 'msg s2'; hint.style.cssText = 'grid-column:1/-1;margin:4px 0 0'; hint.textContent = 'Pozycje głowic: kliknij prostokąt na rysunku albo kratkę „Probe”, żeby postawić lub zdjąć krzyżyk.';
+        const draw = () => { fg.innerHTML = bUtFig(d); };
+        fg.onclick = (ev) => { if(ok) return; const t = ev.target.closest('[data-n]'); if(!t) return; const n = +t.dataset.n, k = n<=10 ? 'poz_wzd' : 'poz_pop', S = new Set(String(d[k]||'').split(/[,;\s]+/).map((x) => parseInt(x,10)).filter((x) => x>0)); S.has(n) ? S.delete(n) : S.add(n); d[k] = [...S].sort((a, b) => a-b).join(', '); (k==='poz_wzd' ? pw : pp).value = d[k]; draw(); warn(); };
+        $d('#bdg3').insertBefore(hint, $d('#bdutinfo')); $d('#bdg3').insertBefore(fg, $d('#bdutinfo')); draw(); }
     }
     if(MET==='RT'){ const di = $d('#bdg2 [data-k=data_badania]'); if(di){ const upd = () => { const s2 = $d('#bdrtsrc'); if(s2 && s2.__fill) s2.__fill(); rtSync(); warn(); }; di.addEventListener('change', upd); di.addEventListener('blur', upd); } }
     const m = bSettingsGen(MET), ns = $d('#bdn'); ns.add(new Option('— wybierz wariant —','')); m.normy.forEach((z) => ns.add(new Option(z.n||'(bez nazwy)', z.n))); ns.disabled = ok;
