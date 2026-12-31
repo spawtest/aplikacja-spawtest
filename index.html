@@ -2201,7 +2201,7 @@ const BDEF = () => ({
 const BDEF_MT = () => ({
   srodki:[{n:'PFINDER', t:'PFINDER 250 – 26004598 valid to 07.2031\nPFINDER 280 – 25006662 valid to 06.2030', def:true}],
   normy:[{n:'Standard', t:'PN-EN ISO 5817:2023-08\nPN-EN ISO 17638:2017-01\nPN-EN ISO 9934-1:2017-02\nPN-EN ISO 23278:2015-05\nPB/MT/3 z dnia 12.10.2026r.', def:true}],
-  def:{material:'Stal węglowa', spoiwo:'Wg WPS', metoda_spawania:'Wg WPS', obrobka:'N', rodzaj_zlacza:'V', sposob_magn:'Jarzmo elektromagnetyczne PN-EN ISO 17638:2017-01 pkt 5.6.2)', prad:'AC', lampa_uv:'-', oswietlenie_uv:'-', wizualne:'OK', poziom:'B / 2x', temp:'21', oswietlenie:'>500'}
+  def:{material:'Stal węglowa', spoiwo:'Wg WPS', metoda_spawania:'Wg WPS', mt_pow:'oczyszczono', mt_pole:'', obrobka:'N', rodzaj_zlacza:'V', sposob_magn:'Jarzmo elektromagnetyczne PN-EN ISO 17638:2017-01 pkt 5.6.2)', prad:'AC', lampa_uv:'-', oswietlenie_uv:'-', wizualne:'OK', poziom:'B / 2x', temp:'21', oswietlenie:'>500'}
 });
 const BDEF_VT = () => ({
   normy:[{n:'Standard', t:'PN-EN ISO 17637:2017-02\nPN-EN ISO 5817:2023-08\nPB/VT/1 z dn. 12.10.2026r.', def:true}],
@@ -2454,7 +2454,7 @@ function drawBSetMT(){
   { const z = m.normy[0] || (m.normy[0] = {n:'Standard', t:'', def:true}); const ta = inp(z.t, 'Normy i procedura (każda w osobnym wierszu)', (x) => z.t = x, 1); ta.rows = 5; b2.appendChild(ta); }
   const b3 = box('Wartości domyślne nowego sprawozdania MT', 'Wg procedury PB/MT/3: oświetlenie białe min. 500 lx, UV-A min. 1000 µW/cm² (przy tle do 20 lx), przed badaniem wymagany pozytywny wynik badania wizualnego.');
   const g = document.createElement('div'); g.className = 'setgrid';
-  [['material','Materiał podstawowy'],['spoiwo','Materiał dodatkowy'],['metoda_spawania','Metoda spawania'],['obrobka','Obróbka cieplna (T/N)'],['rodzaj_zlacza','Rodzaj złącza'],['sposob_magn','Sposób magnesowania'],['prad','Rodzaj prądu'],['lampa_uv','Lampa UV'],['oswietlenie_uv','Oświetlenie UV [µW/cm²]'],['wizualne','Badanie wizualne'],['poziom','Wymagany poziom jakości / akceptacji'],['temp','Temperatura [°C]'],['oswietlenie','Oświetlenie VIS [lx]']].forEach(([k, l]) => { const lb = document.createElement('label'); lb.textContent = l; lb.appendChild(inp(m.def[k], '', (v) => m.def[k] = v)); g.appendChild(lb); });
+  [['material','Materiał podstawowy'],['spoiwo','Materiał dodatkowy'],['metoda_spawania','Metoda spawania'],['obrobka','Obróbka cieplna (T/N)'],['rodzaj_zlacza','Rodzaj złącza'],['mt_pow','Stan powierzchni'],['sposob_magn','Sposób magnesowania'],['mt_pole','Rozstaw biegunów / pole styczne (PB/MT/3 pkt 13)'],['prad','Rodzaj prądu'],['lampa_uv','Lampa UV'],['oswietlenie_uv','Oświetlenie UV [µW/cm²]'],['wizualne','Badanie wizualne'],['poziom','Wymagany poziom jakości / akceptacji'],['temp','Temperatura [°C]'],['oswietlenie','Oświetlenie VIS [lx]']].forEach(([k, l]) => { const lb = document.createElement('label'); lb.textContent = l; lb.appendChild(inp(m.def[k], '', (v) => m.def[k] = v)); g.appendChild(lb); });
   b3.appendChild(g);
   const sv = add('Zapisz ustawienia', async () => { const mm = $('bsetmsg'); mm.textContent = 'Zapisuję…'; mm.className = 'msg'; try{ const o = await badCall('badsettings', {data:JSON.stringify(s)}); if(!o.saved) throw new Error('Skrypt nie potwierdził zapisu.'); mm.textContent = 'Ustawienia zapisane.'; }catch(e){ mm.textContent = e.message; mm.className = 'msg err'; } });
   sv.style.marginTop = '4px'; host.appendChild(sv);
@@ -2505,7 +2505,7 @@ function bNewDaneMT(f){
   const dane = {metoda:'MT', klient:f.klient||'', klient_nazwa:kz ? kz.n : kn, klient_ulica:f.klient_ulica || (kz ? kz.ul : ''), klient_miasto:f.klient_miasto || (kz ? kz.mi : ''), zatw:'', zatw_stan:'', zatw_upr:'',
     nr_zlecenia:f.nr_zlecenia||'', data_zlecenia:f.data_zlecenia||'', obiekt:f.obiekt||'', element:f.element||'', miejsce:f.miejsce||'', kontakt:f.kontakt||'',
     material:f.material||d.material, spoiwo:f.spoiwo||bWps(d.spoiwo), metoda_spawania:f.metoda_spawania||bWps(d.metoda_spawania), obrobka:d.obrobka, rodzaj_zlacza:f.rodzaj_zlacza||d.rodzaj_zlacza,
-    sposob_magn:d.sposob_magn, prad:d.prad, srodki:z ? z.t : '', defektoskop:'', miernik_pola:'', lampa_uv:d.lampa_uv, oswietlenie_uv:d.oswietlenie_uv, normy:n.t, poziom:f.poziom||d.poziom, wizualne:d.wizualne,
+    sposob_magn:d.sposob_magn, mt_pow:d.mt_pow||'', mt_pole:d.mt_pole||'', prad:d.prad, srodki:z ? z.t : '', defektoskop:'', miernik_pola:'', lampa_uv:d.lampa_uv, oswietlenie_uv:d.oswietlenie_uv, normy:n.t, poziom:f.poziom||d.poziom, wizualne:d.wizualne,
     temp_o:d.temp, temp_ob:d.temp, pirometr:'', oswietlenie:d.oswietlenie, luksomierz:'', data_badania:'', data_wydania:'', wykonawca:'', wykonawca_upr:'', rows:[]};
   if(f.joints){ f.joints.forEach((j) => { const r = newRow(j.nr, j.wym||'-', dane.poziom); if(j.uw) r.uw = j.uw; dane.rows.push(r); }); }
   return dane;
