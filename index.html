@@ -2243,7 +2243,7 @@ const ehb = (s) => eh(s).replace(/\n/g, '<br>');
 const BAD = {rows:[], settings:null, loaded:false, tab:'rt', q:'', st:'', proj:(() => { try{ return localStorage.getItem('spw-proj')||''; }catch(e){ return ''; } })()};
 /* projekty z osobnym rejestrem i numeracją sprawozdań (wymóg użytkownika 31.12.2026: projekt Veolia – 001/RT/VEN/26); lista musi być zgodna z BAD_PROJ w Code.gs */
 const B_PROJ = {VEN:'Projekt Veolia Energia Łódź (VEN)'};
-const bProjDetect = (...t) => /veolia|PL\s*1061/i.test(t.map((x) => String(x||'')).join(' ')) ? 'VEN' : ''; // zlecenie na projekt Veolia: obiekt „PL1061 CHP Veolia Energia Łódź” (zlecenia Polimex 069, 072/PxE)
+const bProjDetect = (...t) => { const x = t.map((v) => String(v||'')).join(' '); return /veolia|PL\s*1061|\benrem\b|energomonta[żz]\s+p[óo]łnoc|EMPB\b|\b\d{3}[A-Z]{3}\d{2}[A-Z]{2}\d{3}\b/i.test(x) ? 'VEN' : ''; }; // + zleceniodawcy projektu ENREM i Energomontaż Północ Bełchatów (wymóg użytkownika 31.12.2026) oraz kody KKS elementów (np. 420NDK20BR070) // zlecenie na projekt Veolia: obiekt „PL1061 CHP Veolia Energia Łódź” (zlecenia Polimex 069, 072/PxE)
 const bProj = (r) => { const k = bDane(r).projekt||''; return B_PROJ[k] ? k : ''; };
 const bProjStart = (pj, met, rok) => { const n = parseInt(((bSettings().projStart||{})[pj+'/'+met+'/'+rok]), 10); return pj && n>0 ? n : 1; };
 function bProjNumDlg(){ const pj = BAD.proj; if(!pj) return; const s = bSettings(); s.projStart = s.projStart || {}; const y0 = new Date().getFullYear();
@@ -2606,7 +2606,7 @@ const VEN_DEF = { // projekt Veolia – wartości z wydanych sprawozdań 001–0
 function bNewDane(f){ // + dane ze zlecenia, których formularze nie biorą wprost (obróbka cieplna)
   const x = bNewDane0(f); if(f && f.obrobka && 'obrobka' in x) x.obrobka = f.obrobka; if(f && f.projekt && B_PROJ[f.projekt]) x.projekt = f.projekt;
   if(x.projekt==='VEN') x.obiekt = 'PL1061 CHP\nVeolia Energia Łódź';
-  if(x.projekt==='VEN' && !String(x.klient_nazwa||x.klient||'').trim()){ x.klient_nazwa = 'Polimex Energetyka Sp. z o.o.'; x.klient_ulica = 'Al. Jana Pawła II 12'; x.klient_miasto = '00-124 Warszawa'; x.klient = [x.klient_nazwa, x.klient_ulica, x.klient_miasto].join('\n'); } // domyślny klient projektu Veolia (wymóg użytkownika 31.12.2026); klient ze zlecenia ma pierwszeństwo // obiekt jak w wydanych sprawozdaniach Veolii (wymóg użytkownika 31.12.2026)
+  if(x.projekt==='VEN'){ x.klient_nazwa = 'Polimex Energetyka Sp. z o.o.'; x.klient_ulica = 'Al. Jana Pawła II 12'; x.klient_miasto = '00-124 Warszawa'; x.klient = [x.klient_nazwa, x.klient_ulica, x.klient_miasto].join('\n'); } // klient projektu Veolia zawsze Polimex Energetyka – sprawozdania wystawiane na Polimex także przy zleceniach ENREM i Energomontażu (wymóg użytkownika 31.12.2026) // obiekt jak w wydanych sprawozdaniach Veolii (wymóg użytkownika 31.12.2026)
   if(x.projekt==='VEN' && VEN_DEF[x.metoda]){ let hasV = false; try{ hasV = bVarInit(x.metoda==='MT' ? bSettingsMT() : bSettings()).some((v) => v.projekt==='VEN'); }catch(e){} if(!hasV){ const o = Object.assign({}, VEN_DEF[x.metoda]); if(f.metoda_spawania) delete o.metoda_spawania; if(f.obrobka) delete o.obrobka; if(f.rodzaj_zlacza) delete o.rodzaj_zlacza; Object.assign(x, o); } (x.rows||[]).forEach((r) => { r.ocena = '-'; }); } // ocena wg poziomu: w drukach Veolii „-”
   return x;
 }
@@ -2669,7 +2669,7 @@ function openBadNew(mode){
   const cur = curMet(), boxes = [];
   B_METS.forEach(([m, l]) => { const lb = document.createElement('label'); lb.style.cssText = 'display:flex;gap:5px;align-items:center;font-size:13px'; const c = document.createElement('input'); c.type = 'checkbox'; c.name = 'bnm'; c.value = m; c.checked = manual && m===cur; c.style.width = 'auto'; boxes.push(c); lb.append(c, document.createTextNode(l)); dlg.querySelector('#bnmet').appendChild(lb); });
   const chosen = () => boxes.filter((c) => c.checked).map((c) => c.value);
-  const create = async (f, fileId, note, quiet) => { f = Object.assign({metoda:curMet()}, f); f.projekt = BAD.proj || bProjDetect(f.obiekt, f.element, f.miejsce); const dn = bNewDane(f), o = await badSave('add', '', {metoda:f.metoda, plik_zlecenia:fileId||'', element:f.element||'', klient:f.klient||dn.klient||'', nr_zlecenia:f.nr_zlecenia||'', obiekt:dn.projekt ? dn.obiekt : (f.obiekt||''), data_zlecenia:f.data_zlecenia||'', dane:JSON.stringify(dn)}); if(quiet) return o.id; dlg.close(); openBadEdit(o.id, note); };
+  const create = async (f, fileId, note, quiet) => { f = Object.assign({metoda:curMet()}, f); f.projekt = BAD.proj || bProjDetect(f.obiekt, f.element, f.miejsce, f.klient, f.klient_nazwa, f.nr_zlecenia); const dn = bNewDane(f), o = await badSave('add', '', {metoda:f.metoda, plik_zlecenia:fileId||'', element:f.element||'', klient:dn.projekt ? dn.klient : (f.klient||''), nr_zlecenia:f.nr_zlecenia||'', obiekt:dn.projekt ? dn.obiekt : (f.obiekt||''), data_zlecenia:f.data_zlecenia||'', dane:JSON.stringify(dn)}); if(quiet) return o.id; dlg.close(); openBadEdit(o.id, note); };
   const row = dlg.querySelector('#bnrow');
   if(manual){
     const kw = document.createElement('label'); kw.style.cssText = 'display:block;margin:0 0 8px;font-size:13px'; kw.textContent = 'Klient (opcjonalnie – formularz weźmie wariant ustawień domyślnych przypisany do klienta)'; const ksel = document.createElement('select'); ksel.style.cssText = 'display:block;margin-top:4px;max-width:100%'; ksel.add(new Option('– bez klienta (wariant domyślny) –', '')); (bSettings().klienci||[]).forEach((k, i) => { if(k.n) ksel.add(new Option(k.n, i)); }); kw.appendChild(ksel); row.appendChild(kw);
@@ -3959,9 +3959,9 @@ function openZl(id, note){
       for(const p of plan){
         BAD.forceMet = p.m;
         const pr = Object.assign({}, x.h, {layout:'zl'}), g = {name:uniqJ(p.rows.map((r) => r.elem), ' + ') || x.h.element || '(bez nazwy)', rows:p.rows.map((r) => ({nr:r.nr, wym:zlWym(r), mat:r.mat, spoiwo:r.spoiwo, msp:r.msp, kryt:String(r.kryt||'').trim().toUpperCase(), typ:r.typ, obrobka:/^(N|N\s*\/\s*D|NIE|-)$/i.test(String(r.obrobka||'').trim()) ? 'N' : String(r.obrobka||'').trim() ? 'T' : '', cecha:String(r.cecha||'').trim(), uwagi:[r.uw, x.cechaSpr && String(r.cecha||'').trim() ? 'spawacz '+String(r.cecha).trim() : ''].map((v) => String(v||'').trim()).filter(Boolean).join('; ')}))};
-        const f = bFieldsFromGroup(pr, g); f.metoda = p.m; f.projekt = BAD.proj || bProjDetect(x.h.obiekt, x.h.miejsce, f.obiekt, f.element);
+        const f = bFieldsFromGroup(pr, g); f.metoda = p.m; f.projekt = BAD.proj || bProjDetect(x.h.obiekt, x.h.miejsce, f.obiekt, f.element, f.klient, f.klient_nazwa, f.nr_zlecenia);
         const dane = Object.assign(bNewDane(f), {zlecenie_id:id});
-        const it = {metoda:p.m, plik_zlecenia:z0.plik_zlecenia||'', element:f.element||'', klient:f.klient||dane.klient||'', nr_zlecenia:f.nr_zlecenia||'', obiekt:dane.projekt ? dane.obiekt : (f.obiekt||''), data_zlecenia:f.data_zlecenia||'', dane:JSON.stringify(dane)};
+        const it = {metoda:p.m, plik_zlecenia:z0.plik_zlecenia||'', element:f.element||'', klient:dane.projekt ? dane.klient : (f.klient||''), nr_zlecenia:f.nr_zlecenia||'', obiekt:dane.projekt ? dane.obiekt : (f.obiekt||''), data_zlecenia:f.data_zlecenia||'', dane:JSON.stringify(dane)};
         items.push(it);
       }
       say('Zapisuję '+items.length+' szkic(e/ów)…'); let ids = null;
