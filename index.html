@@ -2399,6 +2399,26 @@ async function bQuickApprove(r){
     await bMakePdf(cur, say); say('Zatwierdzono sprawozdanie '+o.numer+' i zapisano PDF.');
   }catch(e){ say(e.message, true); }
 }
+async function bKlUdost(r, on){ // udostępnienie sprawozdania w panelu klienta dopiero przyciskiem (wymóg użytkownika 02.01.2027)
+  const f = bFirma(r);
+  if(!confirm(on ? 'Udostępnić sprawozdanie '+r.numer+' klientowi „'+f+'”?\n\nPojawi się w panelu klienta (konta z dostępem „klient” tej firmy).' : 'Ukryć sprawozdanie '+r.numer+' w panelu klienta „'+f+'”?')) return;
+  try{ await badSave('klient', r.id, {co:on ? 'udost' : 'cofnij'}); setMsg(on ? 'Sprawozdanie '+r.numer+' jest widoczne w panelu klienta.' : 'Sprawozdanie '+r.numer+' ukryte przed klientem.'); }catch(e){ setMsg(e.message, true); }
+}
+async function bKlMail(r){ // e-mail: pobiera PDF i otwiera program pocztowy (mailto nie pozwala dołączyć pliku – załącznik przeciąga się z Pobranych)
+  const f = bFirma(r), K = 'spw-klmail', M = (() => { try{ return JSON.parse(localStorage.getItem(K)||'{}'); }catch(e){ return {}; } })();
+  const adr = prompt('Adres e-mail klienta „'+f+'” (kilka rozdziel przecinkiem):', M[f]||''); if(adr==null) return;
+  const a = adr.trim(); if(a){ M[f] = a; try{ localStorage.setItem(K, JSON.stringify(M)); }catch(e){} }
+  setMsg('Pobieram PDF sprawozdania '+r.numer+'…');
+  try{
+    const o = await badCall('badfile', {id:r.plik_sprawozdania}); if(!o || !o.b64) throw new Error('Nie udało się pobrać PDF.');
+    const bin = atob(o.b64), u8 = new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) u8[k] = bin.charCodeAt(k);
+    const nm = String(r.numer||'Sprawozdanie').replace(/[\/\\:*?"<>|]/g, '-')+'.pdf', url = URL.createObjectURL(new Blob([u8], {type:'application/pdf'})), l = document.createElement('a'); l.href = url; l.download = nm; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    const d = bDane(r), sub = 'Sprawozdanie z badań nr '+r.numer+(r.nr_zlecenia ? ' – zlecenie '+r.nr_zlecenia : ''), body = 'Dzień dobry,\n\nw załączeniu przesyłamy sprawozdanie z badań nr '+r.numer+' z dnia '+bDMY(r.data_wydania)+(r.nr_zlecenia ? ' do zlecenia '+r.nr_zlecenia : '')+(r.element ? ' (element: '+String(r.element).split('\n')[0]+')' : '')+'.\n\nZ poważaniem\n'+(d.zatw||'')+'\nSPAWTEST';
+    location.href = 'mailto:'+encodeURIComponent(a).replace(/%2C/gi, ',').replace(/%40/g, '@')+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);
+    try{ await badSave('klient', r.id, {co:'mail', adres:a}); }catch(e){}
+    setMsg('Otworzył się program pocztowy. PDF „'+nm+'” jest w Pobranych – przeciągnij go do wiadomości jako załącznik.');
+  }catch(e){ setMsg(e.message, true); }
+}
 async function bUnlock(id){ // korekta zatwierdzonego sprawozdania – numer bez zmian
   const r = BAD.rows.filter((x) => x.id===id)[0]; if(!r) return false;
   if(!confirm('Odblokować sprawozdanie '+(r.numer||'')+' do korekty?\n\nNumer zostaje ten sam.')) return false;
@@ -2449,6 +2469,10 @@ function drawBad(){
     if(r.plik_zlecenia) mk('Zlecenie', () => openDoc((r.numer||'Zlecenie')+' – '+(r.klient||'').split('\n')[0], [{label:'zlecenie', id:r.plik_zlecenia, bad:true}], 0));
     if(ok && !man) mk('🖨 Bez podpisów', () => bPrint(r, Object.assign(bNewDane({metoda:r.metoda}), bDane(r)), null, true));
     if(r.plik_sprawozdania) mk('PDF', () => openDoc(r.numer||'Sprawozdanie', [{label:'sprawozdanie', id:r.plik_sprawozdania, bad:true}], 0));
+    if(ok && !man && !bDane(r).test){ const dk = bDane(r), vis = !dk.kl_ukr, sp = document.createElement('span'); sp.className = 'msg'; sp.style.cssText = 'display:block;font-size:11px;margin-top:2px';
+      sp.textContent = (vis ? '👁 klient widzi' : 'klient nie widzi')+((dk.kl_mail||[]).length ? ' · ✉ '+bDMY(String(dk.kl_mail[dk.kl_mail.length-1].data).slice(0,10)) : ''); tr.children[1].appendChild(sp);
+      if(r.plik_sprawozdania && bCanZat()) mk(vis ? '🚫 Ukryj przed klientem' : '👁 Udostępnij klientowi', () => bKlUdost(r, !vis));
+      if(r.plik_sprawozdania) mk('✉ E-mail', () => bKlMail(r)); }
     { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = '🗑'; b.title = 'Usuń z rejestru'; b.onclick = () => bDelete(r.id); ta.appendChild(b); }
     tr.appendChild(ta); body.appendChild(tr);
   });
