@@ -325,7 +325,7 @@ body.nolog #nav,body.nolog .wrap{display:none!important}
 #nav .nuser span{color:#c9cfe0;font-size:13px}
 #nav .nuser button{background:none;border:1px solid #7f8bab;color:#fff;padding:7px 12px}
 #nav .nuser button:hover{background:var(--navy2)}
-body.rola-bad #nav .nb:not([data-v=bad]){display:none} body.rola-bdc #bad .ptabs>button:not(#btabwy):not(#btabkk){display:none} body.rola-bdc #bsubtabs{display:none!important} body.rola-bdc #bad section.card>.brow:first-child{display:none} body.rola-bdc #bad .top p.sub, body.rola-bdc #badpwd{display:none} body.rola-bdc #bad .top h1{font-size:0} body.rola-bdc #bad .top h1::after{content:'Panel badacza';font-size:26px} body.rola-bdc #wyf{display:none} body.rola-kl #nav .nb{display:none} body.rola-kl .wrap{display:none!important} body:not(.rola-kl) #klpanel{display:none} #klpanel table{width:100%;border-collapse:collapse;font-size:14px} #klpanel th,#klpanel td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left} #klpanel td.a{white-space:nowrap} #login.kl .lgn-wrap{display:none}
+body.rola-bad #nav .nb:not([data-v=bad]){display:none} body.wyoff #btabwy{display:none!important} body.rola-bdc #bad .ptabs>button:not(#btabwy):not(#btabkk){display:none} body.rola-bdc #bsubtabs{display:none!important} body.rola-bdc #bad section.card>.brow:first-child{display:none} body.rola-bdc #bad .top p.sub, body.rola-bdc #badpwd{display:none} body.rola-bdc #bad .top h1{font-size:0} body.rola-bdc #bad .top h1::after{content:'Panel badacza';font-size:26px} body.rola-bdc #wyf{display:none} body.rola-kl #nav .nb{display:none} body.rola-kl .wrap{display:none!important} body:not(.rola-kl) #klpanel{display:none} #klpanel table{width:100%;border-collapse:collapse;font-size:14px} #klpanel th,#klpanel td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left} #klpanel td.a{white-space:nowrap} #login.kl .lgn-wrap{display:none}
 body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
 #usrdlg{width:min(96vw,900px);background:var(--panel);color:var(--fg);padding:18px 20px}
 #usrdlg::backdrop{background:rgba(0,0,0,.4)}
@@ -2483,7 +2483,7 @@ async function loadBad(msgEl){
   try{
     const o = await badCall('badread'); BAD.rows = o.rows || []; BAD.zl = o.zlecenia || []; BAD.loaded = true; setTimeout(bHarvestMails, 0); if(o.konto) try{ localStorage.setItem('drive-konto', o.konto); }catch(x){}
     try{ BAD.settings = o.settings ? JSON.parse(o.settings) : null; }catch(e){ BAD.settings = null; }
-    bSettings(); m.textContent = 'Pozycji w rejestrze: '+BAD.rows.length+'.'; drawBad(); drawBSet(); drawZl(); if(document.body.classList.contains('rola-bdc')){ m.textContent = 'Zalogowano. Nowe przydziały pokaże przycisk „Zaloguj / odśwież”.'; bTab(BAD.tab==='kk' ? 'kk' : 'wy'); }
+    bSettings(); m.textContent = 'Pozycji w rejestrze: '+BAD.rows.length+'.'; drawBad(); drawBSet(); drawZl(); if(document.body.classList.contains('rola-bdc')){ m.textContent = WY_OFF ? 'Zalogowano.' : 'Zalogowano. Nowe przydziały pokaże przycisk „Zaloguj / odśwież”.'; bTab(BAD.tab==='kk' ? 'kk' : 'wy'); }
   }catch(e){ if(e.badpwd){ try{ localStorage.removeItem(BPWK); }catch(x){} } m.textContent = e.message; m.className = 'msg err'; }
 }
 const bFirma = (r) => String(r.klient||'').split('\n')[0].trim();
@@ -4304,8 +4304,10 @@ function openZl(id, note){
 }
 
 /* zakładki sekcji */
+const WY_OFF = true; // zakładka Wykazy ukryta na razie (polecenie użytkownika 02.01.2027 18:09) – false przywraca
 function bTab(t){
-  if(document.body.classList.contains('rola-bdc') && t!=='wy' && t!=='kk') t = 'wy'; // panel badacza: tylko wykazy i kalkulator
+  if(WY_OFF && t==='wy') t = document.body.classList.contains('rola-bdc') ? 'kk' : 'rt';
+  if(document.body.classList.contains('rola-bdc') && t!=='wy' && t!=='kk') t = WY_OFF ? 'kk' : 'wy'; // panel badacza: tylko wykazy i kalkulator
   $('bpankk').hidden = t!=='kk'; $('btabkk').setAttribute('aria-pressed', String(t==='kk'));
   if(t==='kk'){ BAD.tab = 'kk'; $('bpanwy').hidden = true; $('btabwy').setAttribute('aria-pressed', 'false'); ['pt','mt','vt','ut','rt','ht','lt','fe','in','kl'].forEach((k) => $('btab'+k).setAttribute('aria-pressed', 'false')); ['btabzl','btabpo'].forEach((k) => $(k).setAttribute('aria-pressed', 'false')); $('bsubtabs').hidden = true; ['bpanpt','bpanset','bpanzl','bpanpo'].forEach((k) => $(k).hidden = true); if(!$('kkfr').src) $('kkfr').src = 'kalkulator/index.html'; return; }
   $('bpanwy').hidden = t!=='wy'; $('btabwy').setAttribute('aria-pressed', String(t==='wy'));
@@ -5992,7 +5994,7 @@ function sesExpired(){ if(!SES) return; sesClear(); showLogin('Sesja wygasła �
 function enterApp(){
   const me = (SES && SES.me) || {};
   document.body.classList.remove('nolog'); document.body.classList.add('zal'); $('login').hidden = true;
-  document.body.classList.toggle('rola-bad', me.d==='badania' || me.d==='badacz'); document.body.classList.toggle('rola-bdc', me.d==='badacz'); document.body.classList.toggle('rola-kl', me.d==='klient');
+  document.body.classList.toggle('rola-bad', me.d==='badania' || me.d==='badacz'); document.body.classList.toggle('rola-bdc', me.d==='badacz'); document.body.classList.toggle('wyoff', WY_OFF); document.body.classList.toggle('rola-kl', me.d==='klient');
   $('nuser').hidden = false; $('nuname').textContent = [me.i, me.n].filter(Boolean).join(' ');
   $('nusers').hidden = me.d!=='admin';
   if(me.d==='klient'){ klLoad(); return; }
