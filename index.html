@@ -3344,6 +3344,7 @@ function openBadEdit(id, note){
     + '<fieldset><legend>Warunki badania</legend><div class="g" id="bdg2"></div></fieldset>'
     + '<fieldset><legend>Wykonawca i zatwierdzający</legend><div class="g"><label>Badanie wykonał<select id="bdwk"></select></label><label>Nr uprawnienia wykonawcy<input id="bdwu" type="text"></label><label>Zatwierdził<select id="bdzt"></select></label><label>Nr uprawnienia zatwierdzającego<input id="bdzu" type="text"></label><label>Stanowisko zatwierdzającego<select id="bdzs"></select></label>'+(GEN && GEN.eval ? '<label>Badania oceniał<select id="bdoc"></select></label><label>Nr uprawnienia oceniającego<input id="bdou" type="text"></label><label>Drugi wykonawca / pomocnik (opcjonalnie, bez uprawnień)<select id="bdw2"></select></label>' : '')+'</div></fieldset>'
     + '<fieldset><legend>Wyniki badania</legend><div class="brow" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 6px"><input id="bdzak" type="text" placeholder="złącza np. 1-16" style="width:150px;margin:0"><button type="button" id="bdgen">Dodaj złącza z zakresu</button><button type="button" id="bdadd">+ wiersz</button><button type="button" id="bdall">Wszystkie A (bez niezgodności)</button><button type="button" id="bdxo" title="Pobierz arkusz Excel z numerami spoin do uzupełnienia wyników">⬇ Excel do uzupełnienia</button><button type="button" id="bdxi" title="Wczytaj uzupełniony arkusz z wynikami">⬆ Wczytaj wyniki z Excela</button><input type="file" id="bdxf" accept=".xlsx" hidden></div><p class="msg" style="margin:0 0 6px;font-size:12px">Możesz też skopiować komórki w Excelu i wkleić je (Ctrl+V) w pole tabeli – wypełnią się kolejne kolumny i wiersze.</p><div style="overflow:auto"><table class="rt"><thead><tr><th>Lp.</th><th>Nr spoiny</th><th>Wymiary elementu [mm]</th><th>Rodzaj niezgodności</th><th>Wymiar niezgodności</th><th>Ocena wg poziomu jakości</th><th>Wynik</th><th>Lokalizacja</th><th>Uwagi</th><th></th></tr></thead><tbody id="bdrows"></tbody></table></div></fieldset>'
+    + '<fieldset><legend>Załączniki (np. rysunki)</legend><div id="bdzal"></div></fieldset>'
     + '<div class="warn" id="bdwarn"></div><div class="btns"></div>';
   document.body.appendChild(dlg);
   const $d = (x) => dlg.querySelector(x), msg = $d('#bdmsg'), say = (t, er) => { msg.textContent = t; msg.className = 'msg'+(er ? ' err' : ''); };
@@ -3527,6 +3528,36 @@ function openBadEdit(id, note){
     mv('data_wydania');
     const nt = document.createElement('div'); nt.className = 'msg'; nt.style.cssText = 'grid-column:1/-1;font-size:12px;margin:0'; nt.textContent = 'Przy zakresie dat parametry badania (np. aktywność źródła, temperatura z pogody) liczone są z daty początkowej.'; g0.appendChild(nt); }
   drawRows(); warn();
+  { // załączniki sprawozdania (wymóg użytkownika 02.01.2027): PDF/PNG/JPG, dołączane na końcu PDF i wydruku, wymienione w uwagach
+    const host = $d('#bdzal'); d.zal = Array.isArray(d.zal) ? d.zal : [];
+    const save = async () => { if(!ok) await badSave('update', id, payload()); };
+    const draw = () => { host.replaceChildren();
+      d.zal.forEach((z, i) => { const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;align-items:center;margin:0 0 4px';
+        const lb = document.createElement('b'); lb.textContent = 'Nr '+(i+1)+':'; lb.style.whiteSpace = 'nowrap';
+        const inp = document.createElement('input'); inp.type = 'text'; inp.value = z.nazwa||''; inp.style.cssText = 'flex:1;margin:0'; inp.disabled = ok; inp.title = 'Opis załącznika na sprawozdaniu, np. „Rysunek nr 123 – rozmieszczenie spoin”'; inp.oninput = () => { z.nazwa = inp.value; };
+        const st = document.createElement('span'); st.className = 'msg'; st.textContent = z.typ==='pdf' ? (z.str ? z.str+' str. PDF' : 'PDF') : 'obraz';
+        const pv = document.createElement('button'); pv.type = 'button'; pv.className = 'kb'; pv.textContent = 'Podgląd'; pv.onclick = () => openDoc('Załącznik nr '+(i+1), [{label:z.nazwa||'', id:z.id, bad:true}], 0);
+        row.append(lb, inp, st, pv);
+        if(!ok){ const mv = (dir, t) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = t; b.disabled = !d.zal[i+dir]; b.onclick = () => { const x = d.zal[i]; d.zal[i] = d.zal[i+dir]; d.zal[i+dir] = x; draw(); }; row.appendChild(b); };
+          mv(-1, '↑'); mv(1, '↓');
+          const del = document.createElement('button'); del.type = 'button'; del.className = 'kb'; del.textContent = '✕'; del.title = 'Usuń załącznik ze sprawozdania';
+          del.onclick = async () => { if(!confirm('Usunąć załącznik nr '+(i+1)+' („'+(z.nazwa||'')+'”) ze sprawozdania?')) return; d.zal.splice(i, 1); draw(); try{ await save(); say('Usunięto załącznik.'); }catch(e){ say(e.message, true); } }; row.appendChild(del); }
+        host.appendChild(row); });
+      if(!d.zal.length){ const p0 = document.createElement('p'); p0.className = 'msg'; p0.style.margin = '0 0 4px'; p0.textContent = 'Brak załączników.'; host.appendChild(p0); }
+      if(!ok){ const fi = document.createElement('input'); fi.type = 'file'; fi.multiple = true; fi.accept = '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg'; fi.hidden = true;
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = '📎 Dodaj załącznik'; b.onclick = () => fi.click();
+        fi.onchange = async () => { const files = Array.from(fi.files||[]); fi.value = ''; if(!files.length) return; b.disabled = true;
+          try{ for(const f of files){ const isPdf = /pdf/i.test(f.type) || /\.pdf$/i.test(f.name), nm = f.name.replace(/\.[a-z0-9]+$/i, ''); let str = 1;
+              if(isPdf){ try{ const L = await bPdfJs(), doc = await L.getDocument({data:new Uint8Array(await f.arrayBuffer()), isEvalSupported:false}).promise; str = doc.numPages; doc.destroy(); }catch(e){ str = 0; } }
+              const r = await uploadDoc('sprawozdania', f, ('Załącznik '+(rec.numer||'projekt')+' '+nm).replace(/\//g, '-').slice(0, 110), bpw(), say, '');
+              d.zal.push({id:r.id, nazwa:nm, typ:isPdf ? 'pdf' : 'img', str}); draw(); }
+            await save(); say('Dodano załącznik – zostanie dołączony na końcu PDF i wydruku sprawozdania.'); }
+          catch(e){ say(e.message, true); } b.disabled = false; };
+        const nt = document.createElement('span'); nt.className = 'msg'; nt.style.cssText = 'font-size:12px;margin-left:8px'; nt.textContent = 'PDF, PNG lub JPG. Każda strona dostaje opis „Załącznik nr … do sprawozdania nr …”, a lista załączników trafia do uwag.';
+        const w = document.createElement('div'); w.append(b, fi, nt); host.appendChild(w); }
+    };
+    draw();
+  }
   { let ot = ''; try{ ot = rec.plik_zlecenia ? localStorage.getItem('ocr-'+rec.plik_zlecenia) || '' : ''; }catch(x){} delete d.ocr_txt; if(ot){ const det = document.createElement('details'); det.style.cssText = 'margin:8px 0'; det.innerHTML = '<summary class="msg" style="cursor:pointer">Tekst zlecenia odczytany przez OCR (do porównania, gdy coś wczytało się źle)</summary>'; const ta = document.createElement('textarea'); ta.readOnly = true; ta.value = ot; ta.style.cssText = 'width:100%;height:180px;font:12px monospace'; det.appendChild(ta); const bx = $d('.btns'); bx.parentNode.insertBefore(det, bx); } }
   const btns = $d('.btns'), mk = (t, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = fn; btns.appendChild(b); return b; };
   const payload = () => ({klient:d.klient, nr_zlecenia:d.nr_zlecenia, obiekt:d.obiekt, element:d.element, data_zlecenia:d.data_zlecenia, data_badania:d.data_badania, dane:JSON.stringify(d)});
@@ -3664,7 +3695,7 @@ function bRpPages(rec, d, cut){
     }
     h += '</tbody></table>';
     { h += GEN && GEN.eval ? bRtFoot(d, def) : bStdFoot(d, def);
-    h += '<div class="foot"><div><b>UWAGI</b> (REMARKS):<br>1. Wyniki badań odnoszą się wyłącznie do zbadanych obiektów. (The results relate only to the items examined.)<br>2. Bez zgody Laboratorium sprawozdanie nie może być powielane inaczej, jak tylko w całości. (Without the approval of the Laboratory the report shall not be reproduced except in full.)<br>&nbsp;&nbsp;&nbsp;Copyright: Workshop Laboratory by SPAWTEST sp. z o.o.<br>3. Sprawozdanie wydawane jest w dwóch jednakowych egzemplarzach (1 × Laboratorium; 1 × klient). (Issued in two identical copies: 1 × Laboratory, 1 × customer.)'+(d.projekt ? '' /* druki projektu (Veolia): uwagi 1–3 jak w wydanych sprawozdaniach */ : '<br>4. Stwierdzenie zgodności (A/NA) podano z zastosowaniem zasady prostej akceptacji wg ILAC-G8:09/2019, bez pasma ochronnego. (Statement of conformity (A/NA) given using the simple acceptance decision rule acc. to ILAC-G8:09/2019, without a guard band.)<br>5. * Informacje dostarczone przez klienta. (* Information provided by the customer.)')+'</div><div><b>LEGENDA</b> (Legend):<br>'+(GEN ? GEN.legend : '¹ A – Zaakceptowany (acceptable)<br>&nbsp;&nbsp;&nbsp;NA – Nieakceptowalny (Not acceptable)')+(VT||GEN ? '' : '<br>² ')+(VT||GEN ? '' : MT ? 'L-liniowa (linear indication); nL-nieliniowa ('+(d.projekt ? 'rounded' : 'non-linear')+' indication)' : 'L-liniowa (linear); nL-nieliniowa ('+(d.projekt ? 'rounded' : 'non-linear')+')<br>³ BG-bardzo gładka (very smooth); G-gładka (smooth); Z-zwykła (ordinary)')+'</div></div>'; }
+    h += '<div class="foot"><div><b>UWAGI</b> (REMARKS):<br>1. Wyniki badań odnoszą się wyłącznie do zbadanych obiektów. (The results relate only to the items examined.)<br>2. Bez zgody Laboratorium sprawozdanie nie może być powielane inaczej, jak tylko w całości. (Without the approval of the Laboratory the report shall not be reproduced except in full.)<br>&nbsp;&nbsp;&nbsp;Copyright: Workshop Laboratory by SPAWTEST sp. z o.o.<br>3. Sprawozdanie wydawane jest w dwóch jednakowych egzemplarzach (1 × Laboratorium; 1 × klient). (Issued in two identical copies: 1 × Laboratory, 1 × customer.)'+(d.projekt ? '' /* druki projektu (Veolia): uwagi 1–3 jak w wydanych sprawozdaniach */ : '<br>4. Stwierdzenie zgodności (A/NA) podano z zastosowaniem zasady prostej akceptacji wg ILAC-G8:09/2019, bez pasma ochronnego. (Statement of conformity (A/NA) given using the simple acceptance decision rule acc. to ILAC-G8:09/2019, without a guard band.)<br>5. * Informacje dostarczone przez klienta. (* Information provided by the customer.)')+bZalUw(d, d.projekt ? 4 : 6)+'</div><div><b>LEGENDA</b> (Legend):<br>'+(GEN ? GEN.legend : '¹ A – Zaakceptowany (acceptable)<br>&nbsp;&nbsp;&nbsp;NA – Nieakceptowalny (Not acceptable)')+(VT||GEN ? '' : '<br>² ')+(VT||GEN ? '' : MT ? 'L-liniowa (linear indication); nL-nieliniowa ('+(d.projekt ? 'rounded' : 'non-linear')+' indication)' : 'L-liniowa (linear); nL-nieliniowa ('+(d.projekt ? 'rounded' : 'non-linear')+')<br>³ BG-bardzo gładka (very smooth); G-gładka (smooth); Z-zwykła (ordinary)')+'</div></div>'; }
     if(d.test) h += '<div style="position:absolute;left:0;right:0;top:40%;text-align:center;transform:rotate(-30deg);font:bold 34pt Arial;color:rgba(200,0,0,.28);pointer-events:none;z-index:5">SPRAWOZDANIE TESTOWE<br>NIEWAŻNE</div>';
     pg.innerHTML = h; if(d.test) pg.style.position = 'relative'; return pg;
   });
@@ -3686,9 +3717,41 @@ function bRpCut(rec, d){
     return 16;
   } finally { t.remove(); }
 }
+const bZalUw = (d, n) => { const Z = Array.isArray(d.zal) ? d.zal : []; return Z.length ? '<br>'+n+'. Załączniki (Attachments): '+Z.map((z, i) => 'nr '+(i+1)+' – '+eh(z.nazwa||'załącznik')+(z.str ? ' ('+z.str+' str.)' : '')).join('; ')+'.' : ''; };
+let B_PDFJS = null;
+function bPdfJs(){ // pdf.js (Apache-2.0) ładowany dopiero przy załącznikach PDF: lib/pdfjs obok aplikacji, awaryjnie cdnjs
+  if(B_PDFJS) return B_PDFJS;
+  const load = (base) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = base+'pdf.min.js'; sc.onload = () => { const L = window.pdfjsLib; if(!L) return rej(new Error('pdf.js')); L.GlobalWorkerOptions.workerSrc = base+'pdf.worker.min.js'; res(L); }; sc.onerror = () => { sc.remove(); rej(new Error('pdf.js')); }; document.head.appendChild(sc); });
+  const loc = /^https?:/.test(location.protocol) ? new URL('lib/pdfjs/', location.href).href : '';
+  return B_PDFJS = (loc ? load(loc) : Promise.reject(0)).catch(() => load('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/')).catch(() => { B_PDFJS = null; throw new Error('Nie udało się wczytać modułu do odczytu PDF – sprawdź połączenie z internetem.'); });
+}
+async function bZalCanvases(rec, d, say){ // strony załączników: A4 200 dpi, nagłówek „Załącznik nr i do sprawozdania nr …”, strona k/n; poziome rysunki na stronie poziomej
+  const Z = Array.isArray(d.zal) ? d.zal : [], out = [], num = rec.numer || '(projekt)';
+  for(let i=0;i<Z.length;i++){ const z = Z[i]; if(say) say('Dołączam załącznik nr '+(i+1)+'…');
+    const o = await badCall('badfile', {id:z.id}); if(!o || !o.b64) throw new Error('Nie udało się pobrać załącznika nr '+(i+1)+'.');
+    const bin = atob(o.b64), u8 = new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) u8[k] = bin.charCodeAt(k);
+    const src = [];
+    if(/pdf/i.test(o.mime||'') || z.typ==='pdf'){ const L = await bPdfJs(), doc = await L.getDocument({data:u8, isEvalSupported:false}).promise;
+      for(let p=1;p<=doc.numPages;p++){ const pg = await doc.getPage(p), v0 = pg.getViewport({scale:1}), vp = pg.getViewport({scale:Math.min(4, 2300/Math.max(v0.width, v0.height))}), c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height); const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); await pg.render({canvasContext:cx, viewport:vp}).promise; src.push(c); }
+      doc.destroy(); }
+    else { const url = URL.createObjectURL(new Blob([u8], {type:o.mime||'image/png'})), im = new Image(); im.src = url; await im.decode(); src.push(im); setTimeout(() => URL.revokeObjectURL(url), 5000); }
+    src.forEach((sc, k) => { const w = sc.naturalWidth || sc.width, h = sc.naturalHeight || sc.height, land = w > h*1.05, PW = land ? 2339 : 1654, PH = land ? 1654 : 2339, M = 79, HH = 60;
+      const c = document.createElement('canvas'); c.width = PW; c.height = PH; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, PW, PH); x.fillStyle = '#000';
+      x.font = 'bold 30px Arial, sans-serif'; x.textBaseline = 'alphabetic'; const t1 = 'Załącznik nr '+(i+1)+' do sprawozdania nr '+num, t2 = 'Strona '+(k+1)+'/'+src.length;
+      x.fillText(t1, M, M+30); x.font = '30px Arial, sans-serif'; x.textAlign = 'right'; x.fillText(t2, PW-M, M+30); x.textAlign = 'left';
+      if(z.nazwa){ x.font = '26px Arial, sans-serif'; let t3 = String(z.nazwa); const maxW = PW-2*M; if(x.measureText(t3).width > maxW){ while(t3.length>3 && x.measureText(t3+'…').width > maxW) t3 = t3.slice(0, -1); t3 += '…'; } x.fillText(t3, M, M+62); }
+      x.fillRect(M, M+HH+16, PW-2*M, 2);
+      const top = M+HH+30, aw = PW-2*M, ah = PH-top-M, s = Math.min(aw/w, ah/h), dw = w*s, dh = h*s; x.drawImage(sc, M+(aw-dw)/2, top+(ah-dh)/2, dw, dh);
+      out.push({cv:c, land}); });
+  }
+  return out;
+}
 async function bPrint(rec, d, dlg, nosig){ // nosig: oryginał do podpisu ręcznego – nazwiska bez skanów podpisów (wymóg użytkownika 31.12.2026)
   await bSigLoad(rec); if(nosig) BSIG = {};
   const host = $('pages'); host.replaceChildren(); bRpPages(rec, d, bRpCut(rec, d)).forEach((p) => host.appendChild(p));
+  if(Array.isArray(d.zal) && d.zal.length){ let zc = []; try{ zc = await bZalCanvases(rec, d); }catch(e){ if(!confirm('Nie udało się dołączyć załączników do wydruku:\n'+e.message+'\n\nDrukować bez załączników?')) return; }
+    zc.forEach((z) => { let c = z.cv; if(z.land){ const r = document.createElement('canvas'); r.width = c.height; r.height = c.width; const x = r.getContext('2d'); x.translate(r.width, 0); x.rotate(Math.PI/2); x.drawImage(c, 0, 0); c = r; } // wydruk pionowy: rysunek poziomy obrócony
+      const pg = document.createElement('div'); pg.className = 'rp'; pg.style.padding = '0'; const im = document.createElement('img'); im.src = c.toDataURL('image/jpeg', 0.9); im.style.cssText = 'width:210mm;height:297mm;display:block'; pg.appendChild(im); host.appendChild(pg); }); }
   setPageSize('portrait');
   const imgs = Array.from(host.querySelectorAll('img'));
   Promise.all(imgs.map((im) => im.decode ? im.decode().catch(() => {}) : 0)).then(() => {
@@ -3713,6 +3776,7 @@ async function bPdfBlob(rec, d){
       if(i>0) pdf.addPage('a4','portrait');
       pdf.addImage(cv.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, 210, 297, undefined, 'FAST'); // skala 4 (~380 dpi): ostrzejszy tekst i cieńsze linie niż przy 2 (uwaga użytkownika 30.12.2026)
     }
+    for(const z of await bZalCanvases(rec, d)){ pdf.addPage('a4', z.land ? 'landscape' : 'portrait'); pdf.addImage(z.cv.toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, z.land ? 297 : 210, z.land ? 210 : 297, undefined, 'FAST'); } // załączniki na końcu PDF
     return pdf.output('blob');
   } finally { host.remove(); }
 }
