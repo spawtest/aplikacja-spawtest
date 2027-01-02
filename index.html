@@ -325,7 +325,7 @@ body.nolog #nav,body.nolog .wrap{display:none!important}
 #nav .nuser span{color:#c9cfe0;font-size:13px}
 #nav .nuser button{background:none;border:1px solid #7f8bab;color:#fff;padding:7px 12px}
 #nav .nuser button:hover{background:var(--navy2)}
-body.rola-bad #nav .nb:not([data-v=bad]){display:none} body.rola-kl #nav .nb{display:none} body.rola-kl .wrap{display:none!important} body:not(.rola-kl) #klpanel{display:none} #klpanel table{width:100%;border-collapse:collapse;font-size:14px} #klpanel th,#klpanel td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left} #klpanel td.a{white-space:nowrap} #login.kl .lgn-wrap{display:none}
+body.rola-bad #nav .nb:not([data-v=bad]){display:none} body.rola-bdc #bad .ptabs>button:not(#btabwy):not(#btabkk){display:none} body.rola-bdc #bsubtabs{display:none!important} body.rola-bdc #bad section.card>.brow:first-child{display:none} body.rola-bdc #bad .top p.sub, body.rola-bdc #badpwd{display:none} body.rola-bdc #bad .top h1{font-size:0} body.rola-bdc #bad .top h1::after{content:'Panel badacza';font-size:26px} body.rola-bdc #wyf{display:none} body.rola-kl #nav .nb{display:none} body.rola-kl .wrap{display:none!important} body:not(.rola-kl) #klpanel{display:none} #klpanel table{width:100%;border-collapse:collapse;font-size:14px} #klpanel th,#klpanel td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left} #klpanel td.a{white-space:nowrap} #login.kl .lgn-wrap{display:none}
 body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
 #usrdlg{width:min(96vw,900px);background:var(--panel);color:var(--fg);padding:18px 20px}
 #usrdlg::backdrop{background:rgba(0,0,0,.4)}
@@ -400,7 +400,7 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
   <div class="usrtab"><table><thead><tr><th>Imię i nazwisko</th><th>Dostęp</th><th>Zatwierdza<br>sprawozdania</th><th>Podpis</th><th>Aktywne</th><th>Hasło zmieniono</th><th></th></tr></thead><tbody id="usrbody"></tbody></table></div>
   <form id="usradd"><b>Nowe konto</b>
     <div class="usrrow"><input id="uai" placeholder="Imię" required><input id="uan" placeholder="Nazwisko" required>
-    <select id="uad"><option value="badania">tylko Badania</option><option value="pelny">pełny</option><option value="admin">administrator</option><option value="klient">klient (panel sprawozdań)</option></select><select id="uak" hidden><option value="">— wybierz firmę klienta —</option></select>
+    <select id="uad"><option value="badania">tylko Badania</option><option value="badacz">badacz (kalkulator + wykazy)</option><option value="pelny">pełny</option><option value="admin">administrator</option><option value="klient">klient (panel sprawozdań)</option></select><select id="uak" hidden><option value="">— wybierz firmę klienta —</option></select>
     <input id="uap" type="password" placeholder="Hasło (min. 8 znaków)" autocomplete="new-password" minlength="8" required>
     <button type="submit">Dodaj konto</button></div>
   </form>
@@ -562,7 +562,7 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
     <div class="brow"><input id="badpwd" type="password" placeholder="Hasło do badań" autocomplete="off"><button type="button" id="badlogin">Zaloguj / odśwież</button></div></div>
   <section class="card">
     <div class="brow" style="margin:0 0 10px"><label style="display:flex;gap:6px;align-items:center;font-weight:600">Rejestr: <select id="bproj" title="Osobny rejestr i numeracja sprawozdań projektu (np. 001/RT/VEN/26)"><option value="">SPAWTEST (ogólny)</option></select></label><button type="button" id="bprojnum" hidden title="Pierwszy numer sprawozdania w rejestrze projektu (np. gdy wcześniejsze wydano poza aplikacją)">⚙ Ustawienia projektu</button><button type="button" id="bnew">+ Nowy szkic sprawozdania</button><button type="button" id="bnewf">⬆ Wgraj zlecenie z pliku</button></div>
-    <div class="ptabs"><button type="button" id="btabzl" aria-pressed="false" style="font-weight:600">📋 Rejestr zleceń</button><button type="button" id="btabpo" aria-pressed="false" style="font-weight:600">📧 Poczta</button><button type="button" id="btabwy" aria-pressed="false" style="font-weight:600" title="Przydział zleceń osobom i wykazy wykonanych radiogramów (próbnie)">🗂 Wykazy</button><button type="button" id="btabrt" aria-pressed="true">Badania radiograficzne RT</button><button type="button" id="btabut" aria-pressed="false">Badania ultradźwiękowe UT</button><button type="button" id="btabmt" aria-pressed="false">Badania magnetyczno-proszkowe MT</button><button type="button" id="btabpt" aria-pressed="false">Badania penetracyjne PT</button><button type="button" id="btabvt" aria-pressed="false">Badania wizualne VT</button><button type="button" id="btabht" aria-pressed="false">Pomiar twardości HT</button><button type="button" id="btablt" aria-pressed="false">Badania szczelności LT</button><button type="button" id="btabfe" aria-pressed="false">Zawartość ferrytu FE</button><button type="button" id="btabin" aria-pressed="false" title="Grubość UTT, skład chemiczny PMI – sprawozdania z Worda, wpisy ręczne">Inne: UTT, PMI</button><button type="button" id="btabkl" aria-pressed="false">Klienci</button></div>
+    <div class="ptabs"><button type="button" id="btabzl" aria-pressed="false" style="font-weight:600">📋 Rejestr zleceń</button><button type="button" id="btabpo" aria-pressed="false" style="font-weight:600">📧 Poczta</button><button type="button" id="btabwy" aria-pressed="false" style="font-weight:600" title="Przydział zleceń osobom i wykazy wykonanych radiogramów (próbnie)">🗂 Wykazy</button><button type="button" id="btabkk" aria-pressed="false" style="font-weight:600" title="Uproszczony kalkulator ekspozycji RT (ten sam co na GitHubie)">🧮 Kalkulator ekspozycji</button><button type="button" id="btabrt" aria-pressed="true">Badania radiograficzne RT</button><button type="button" id="btabut" aria-pressed="false">Badania ultradźwiękowe UT</button><button type="button" id="btabmt" aria-pressed="false">Badania magnetyczno-proszkowe MT</button><button type="button" id="btabpt" aria-pressed="false">Badania penetracyjne PT</button><button type="button" id="btabvt" aria-pressed="false">Badania wizualne VT</button><button type="button" id="btabht" aria-pressed="false">Pomiar twardości HT</button><button type="button" id="btablt" aria-pressed="false">Badania szczelności LT</button><button type="button" id="btabfe" aria-pressed="false">Zawartość ferrytu FE</button><button type="button" id="btabin" aria-pressed="false" title="Grubość UTT, skład chemiczny PMI – sprawozdania z Worda, wpisy ręczne">Inne: UTT, PMI</button><button type="button" id="btabkl" aria-pressed="false">Klienci</button></div>
     <div class="ptabs" id="bsubtabs" style="margin-top:-6px"><button type="button" id="bsubrej" aria-pressed="true">Rejestr sprawozdań</button><button type="button" id="bsubset" aria-pressed="false">Ustawienia, środki i normy</button><button type="button" id="bsubgl" aria-pressed="false" hidden>Głowice</button></div>
     <div hidden><button type="button" id="btabset"></button><button type="button" id="btabsetmt"></button><button type="button" id="btabsetvt"></button><button type="button" id="btabsetut"></button><button type="button" id="btabsetrt"></button><button type="button" id="btabsetht"></button><button type="button" id="btabsetlt"></button><button type="button" id="btabsetfe"></button></div>
     <p class="msg" id="badmsg" style="margin:0 0 8px">Podaj hasło do badań i kliknij „Zaloguj / odśwież”.</p>
@@ -572,7 +572,7 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
       <p class="msg" id="bnone" hidden>Brak sprawozdań. Kliknij „＋ Nowy szkic sprawozdania” albo wgraj zlecenie z pliku.</p>
     </div>
     <div id="bpanset" hidden><div id="bsethost"></div><p class="msg" id="bsetmsg"></p></div>
-    <div id="bpanwy" hidden><p class="msg" style="margin:0 0 8px">Próbnie: wykazy wykonanych radiogramów RT. Kierownik przydziela zlecenie osobom, a one dodają do niego wykazy z pracy w terenie (styki ze zlecenia, liczba radiogramów, parametry). Każdy widzi swoje przydzielone zlecenia.</p><div class="brow"><select id="wyf"><option value="all">Wszystkie otwarte zlecenia RT</option><option value="mine">Moje przydzielone</option><option value="none">Nieprzydzielone</option></select><span class="msg" id="wycnt"></span></div><div id="wybody"></div></div>
+    <div id="bpankk" hidden><iframe id="kkfr" title="Kalkulator ekspozycji RT" style="width:100%;height:calc(100vh - 150px);min-height:520px;border:1px solid var(--line,#ccc);border-radius:8px;background:#fff"></iframe><p class="msg" style="margin:4px 0 0;font-size:12px"><a href="kalkulator/index.html" target="_blank" rel="noopener">Otwórz kalkulator w osobnym oknie</a></p></div><div id="bpanwy" hidden><p class="msg" style="margin:0 0 8px">Próbnie: wykazy wykonanych radiogramów RT. Kierownik przydziela zlecenie osobom, a one dodają do niego wykazy z pracy w terenie (styki ze zlecenia, liczba radiogramów, parametry). Każdy widzi swoje przydzielone zlecenia.</p><div class="brow"><select id="wyf"><option value="all">Wszystkie otwarte zlecenia RT</option><option value="mine">Moje przydzielone</option><option value="none">Nieprzydzielone</option></select><span class="msg" id="wycnt"></span></div><div id="wybody"></div></div>
     <div id="bpanpo" hidden>
       <style>
         #bpanpo .pobar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
@@ -2482,7 +2482,7 @@ async function loadBad(msgEl){
   try{
     const o = await badCall('badread'); BAD.rows = o.rows || []; BAD.zl = o.zlecenia || []; BAD.loaded = true; setTimeout(bHarvestMails, 0); if(o.konto) try{ localStorage.setItem('drive-konto', o.konto); }catch(x){}
     try{ BAD.settings = o.settings ? JSON.parse(o.settings) : null; }catch(e){ BAD.settings = null; }
-    bSettings(); m.textContent = 'Pozycji w rejestrze: '+BAD.rows.length+'.'; drawBad(); drawBSet(); drawZl();
+    bSettings(); m.textContent = 'Pozycji w rejestrze: '+BAD.rows.length+'.'; drawBad(); drawBSet(); drawZl(); if(document.body.classList.contains('rola-bdc')){ m.textContent = 'Zalogowano. Nowe przydziały pokaże przycisk „Zaloguj / odśwież”.'; bTab(BAD.tab==='kk' ? 'kk' : 'wy'); }
   }catch(e){ if(e.badpwd){ try{ localStorage.removeItem(BPWK); }catch(x){} } m.textContent = e.message; m.className = 'msg err'; }
 }
 const bFirma = (r) => String(r.klient||'').split('\n')[0].trim();
@@ -3890,8 +3890,7 @@ function wyPlan(r){ // liczba radiogramów i metoda z planu RT (jak przy szkicac
   return {rd:n, mb:(Math.PI*od/1000).toFixed(2).replace('.', ','), met:tc==='e' ? 'e' : 'o'};
 }
 function drawWy(){
-  const host = $('wybody'); if(!host) return; host.replaceChildren(); const mgr = wyIsMgr(), f = $('wyf').value || (mgr ? 'all' : 'mine');
-  if(!mgr){ $('wyf').value = 'mine'; $('wyf').disabled = true; }
+  const host = $('wybody'); if(!host) return; host.replaceChildren(); const mgr = wyIsMgr(); if(!mgr){ $('wyf').value = 'mine'; $('wyf').disabled = true; } const f = $('wyf').value || (mgr ? 'all' : 'mine');
   const list = (BAD.zl||[]).map((z) => ({z, x:zlD(z)})).filter((o) => !o.x.zamk && wyRtRows(o.x).length && (f!=='mine' || wyMine(o.x)) && (f!=='none' || !wyOs(o.x).length))
     .sort((a, b) => (b.z.data_zlecenia||'').localeCompare(a.z.data_zlecenia||''));
   $('wycnt').textContent = 'Zleceń z RT: '+list.length;
@@ -3906,7 +3905,12 @@ function drawWy(){
     if(mgr){ const se = document.createElement('select'); se.add(new Option('＋ przydziel osobę…', '')); UPW_ORDER.forEach((n) => { if(!act.includes(n)) se.add(new Option(n, n)); }); se.onchange = async () => { if(!se.value) return; x.rt_os = (x.rt_os||[]).filter((q) => q && typeof q==='object' && Date.parse(q.ts) >= wy6()); x.rt_os.push({n:se.value, ts:new Date().toISOString(), kto:wyMe()}); await wySave(z, x); }; who.appendChild(se); }
     card.appendChild(who);
     const bw = document.createElement('div'); bw.className = 'brow';
-    const nb = document.createElement('button'); nb.type = 'button'; nb.textContent = '＋ Nowy wykaz radiogramów'; nb.onclick = () => wyEdit(z, x, null); bw.appendChild(nb); card.appendChild(bw);
+    const nb = document.createElement('button'); nb.type = 'button'; nb.textContent = '＋ Nowy wykaz radiogramów'; nb.onclick = () => wyEdit(z, x, null); bw.appendChild(nb);
+    if(z.plik_zlecenia){ const zb = document.createElement('button'); zb.type = 'button'; zb.textContent = '📄 Podgląd zlecenia'; zb.title = 'Plik zlecenia od klienta'; zb.onclick = () => openDoc('Zlecenie '+(z.nr_zlecenia||'')+' – '+String(z.klient||'').split('\n')[0], [{label:'zlecenie', id:z.plik_zlecenia, bad:true}], 0); bw.appendChild(zb); }
+    card.appendChild(bw);
+    { const dt = document.createElement('details'); dt.style.margin = '4px 0 8px'; const sm = document.createElement('summary'); sm.textContent = 'Pozycje zlecenia ('+(x.rows||[]).length+')'; sm.style.cursor = 'pointer'; dt.appendChild(sm); const t = document.createElement('table'); t.innerHTML = '<thead><tr><th>Lp.</th><th>Element / rurociąg</th><th>Nr złącza</th><th>Ø / L × g</th><th>Metody</th><th>Uwagi</th></tr></thead>'; const tb = document.createElement('tbody');
+      (x.rows||[]).forEach((r, i) => { const tr = document.createElement('tr'); [i+1, r.elem||r.element||'', r.nr||'', zlWym(r) || r.wym || '', Object.keys(r.m||{}).filter((k) => r.m[k]).join(', ')+(dn[i] ? ' ✓ wykaz' : ''), r.bez ? 'bez sprawozdania' : (r.uwagi||r.uw||'')].forEach((v, j) => { const td = document.createElement('td'); td.textContent = v==null ? '' : v; td.dataset.l = ['Lp.','Element','Nr złącza','Wymiar','Metody','Uwagi'][j]; tr.appendChild(td); }); tb.appendChild(tr); });
+      t.appendChild(tb); const bx = document.createElement('div'); bx.className = 'box'; bx.appendChild(t); dt.appendChild(bx); if(x.h && x.h.uwagi){ const p2 = document.createElement('p'); p2.className = 'msg'; p2.textContent = 'Uwagi do zlecenia: '+x.h.uwagi; dt.appendChild(p2); } card.appendChild(dt); }
     if((x.wykazy||[]).length){ const t = document.createElement('table'); t.innerHTML = '<thead><tr><th>Data</th><th>Brygada</th><th>Styki</th><th>Radiogramy</th><th>mb</th><th></th></tr></thead>'; const tb = document.createElement('tbody');
       x.wykazy.forEach((w, k) => { const tr = document.createElement('tr'), sr = (w.rows||[]).reduce((a, q) => a+wyRaz(q), 0), sm = (w.rows||[]).reduce((a, q) => a+(bNum(q.mb)||0), 0);
         [bDMY(w.data), w.brygada, (w.rows||[]).length, sr, sm ? sm.toFixed(2).replace('.', ',') : ''].forEach((v) => { const td = document.createElement('td'); td.textContent = v==null ? '' : v; tr.appendChild(td); });
@@ -4300,6 +4304,9 @@ function openZl(id, note){
 
 /* zakładki sekcji */
 function bTab(t){
+  if(document.body.classList.contains('rola-bdc') && t!=='wy' && t!=='kk') t = 'wy'; // panel badacza: tylko wykazy i kalkulator
+  $('bpankk').hidden = t!=='kk'; $('btabkk').setAttribute('aria-pressed', String(t==='kk'));
+  if(t==='kk'){ BAD.tab = 'kk'; $('bpanwy').hidden = true; $('btabwy').setAttribute('aria-pressed', 'false'); ['pt','mt','vt','ut','rt','ht','lt','fe','in','kl'].forEach((k) => $('btab'+k).setAttribute('aria-pressed', 'false')); ['btabzl','btabpo'].forEach((k) => $(k).setAttribute('aria-pressed', 'false')); $('bsubtabs').hidden = true; ['bpanpt','bpanset','bpanzl','bpanpo'].forEach((k) => $(k).hidden = true); if(!$('kkfr').src) $('kkfr').src = 'kalkulator/index.html'; return; }
   $('bpanwy').hidden = t!=='wy'; $('btabwy').setAttribute('aria-pressed', String(t==='wy'));
   if(t==='wy'){ BAD.tab = 'wy'; ['pt','mt','vt','ut','rt','ht','lt','fe','in','kl'].forEach((k) => $('btab'+k).setAttribute('aria-pressed', 'false')); ['btabzl','btabpo'].forEach((k) => $(k).setAttribute('aria-pressed', 'false')); $('bsubtabs').hidden = true; ['bpanpt','bpanset','bpanzl','bpanpo'].forEach((k) => $(k).hidden = true); drawWy(); return; }
   if(t==='po'){ BAD.tab = 'po'; ['pt','mt','vt','ut','rt','ht','lt','fe','in','kl'].forEach((k) => $('btab'+k).setAttribute('aria-pressed', 'false')); $('btabzl').setAttribute('aria-pressed', 'false'); $('btabpo').setAttribute('aria-pressed', 'true'); $('bsubtabs').hidden = true; $('bpanpt').hidden = true; $('bpanset').hidden = true; $('bpanzl').hidden = true; $('bpanpo').hidden = false; drawPoczta(); return; }
@@ -4314,7 +4321,7 @@ function bTab(t){
   if(list) drawBad(); else drawBSet();
 }
 const BSET_OF = {pt:'set', mt:'setmt', vt:'setvt', ut:'setut', glut:'setut', rt:'setrt', ht:'setht', lt:'setlt', fe:'setfe'}, BTOP_OF = {set:'pt', setmt:'mt', setvt:'vt', setut:'ut', glut:'ut', setrt:'rt', setht:'ht', setlt:'lt', setfe:'fe'};
-$('btabpo').onclick = () => bTab('po'); $('btabwy').onclick = () => bTab('wy'); $('wyf').onchange = drawWy; $('poq').oninput = () => drawPoczta(); $('pof').onchange = () => drawPoczta(); document.querySelectorAll('#pofold button').forEach((b) => b.onclick = () => { $('pof').value = b.dataset.f; drawPoczta(); }); $('por').onclick = () => drawPoczta(true); $('btabpt').onclick = () => bTab('pt'); $('btabmt').onclick = () => bTab('mt'); $('btabvt').onclick = () => bTab('vt'); $('btabut').onclick = () => bTab('ut'); $('btabrt').onclick = () => bTab('rt'); $('btabht').onclick = () => bTab('ht'); $('btablt').onclick = () => bTab('lt'); $('btabfe').onclick = () => bTab('fe'); $('btabin').onclick = () => bTab('in'); $('btabkl').onclick = () => bTab('kl'); $('btabzl').onclick = () => bTab('zl'); $('zlnewf').onclick = zlImport; $('zlnew').onclick = zlNew; $('zlmail').onclick = zlMail; $('zlinbox').onclick = zlInbox; $('zlq').oninput = drawZl; $('zlf').onchange = drawZl; $('zlfirm').onchange = drawZl; $('zlsort').onchange = drawZl;
+$('btabpo').onclick = () => bTab('po'); $('btabwy').onclick = () => bTab('wy'); $('btabkk').onclick = () => bTab('kk'); $('wyf').onchange = drawWy; $('poq').oninput = () => drawPoczta(); $('pof').onchange = () => drawPoczta(); document.querySelectorAll('#pofold button').forEach((b) => b.onclick = () => { $('pof').value = b.dataset.f; drawPoczta(); }); $('por').onclick = () => drawPoczta(true); $('btabpt').onclick = () => bTab('pt'); $('btabmt').onclick = () => bTab('mt'); $('btabvt').onclick = () => bTab('vt'); $('btabut').onclick = () => bTab('ut'); $('btabrt').onclick = () => bTab('rt'); $('btabht').onclick = () => bTab('ht'); $('btablt').onclick = () => bTab('lt'); $('btabfe').onclick = () => bTab('fe'); $('btabin').onclick = () => bTab('in'); $('btabkl').onclick = () => bTab('kl'); $('btabzl').onclick = () => bTab('zl'); $('zlnewf').onclick = zlImport; $('zlnew').onclick = zlNew; $('zlmail').onclick = zlMail; $('zlinbox').onclick = zlInbox; $('zlq').oninput = drawZl; $('zlf').onchange = drawZl; $('zlfirm').onchange = drawZl; $('zlsort').onchange = drawZl;
 $('bsubrej').onclick = () => bTab(BTOP_OF[BAD.tab] || (['pt','mt','vt'].includes(BAD.tab) ? BAD.tab : 'pt'));
 $('bsubset').onclick = () => bTab(BSET_OF[BAD.tab] || 'set'); $('bsubgl').onclick = () => bTab('glut');
 $('badlogin').onclick = () => { const v = $('badpwd').value.trim(); if(v){ try{ localStorage.setItem(BPWK, v); }catch(e){} } loadBad(); };
@@ -4588,7 +4595,7 @@ $('radnewf').onclick = () => { if(!bpw()){ $('radmsg').textContent = 'Najpierw p
 try{ $('radpwd').value = bpw(); }catch(e){}
 
 function show(v){
-  if(SES && SES.me && SES.me.d==='badania') v = 'bad';
+  if(SES && SES.me && (SES.me.d==='badania' || SES.me.d==='badacz')) v = 'bad';
   ['home','sprzet','pers','normy','bad','rad','sys'].forEach((id) => { $(id).hidden = id!==v; });
   document.querySelectorAll('#nav .nb').forEach((b) => { if(b.dataset.v===v) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   try{ localStorage.setItem('baza-widok-v1', v); }catch(e){}
@@ -5873,7 +5880,7 @@ function startApp(){
   $('psrc').textContent = 'Wczytuję dane z rejestru…';
   enrichP(); renderP();
   try{ const c = JSON.parse(localStorage.getItem(LSS)||'null'); if(c && c.csv) applySync(c.csv, c.at, true); }catch(e){}
-  { let v = 'home'; try{ v = localStorage.getItem('baza-widok-v1') || 'home'; }catch(e){} if(SES && SES.me && SES.me.d==='badania') v = 'bad'; show(['home','sprzet','pers','normy','bad','rad','sys'].indexOf(v)>=0 ? v : 'home'); }
+  { let v = 'home'; try{ v = localStorage.getItem('baza-widok-v1') || 'home'; }catch(e){} if(SES && SES.me && (SES.me.d==='badania' || SES.me.d==='badacz')) v = 'bad'; show(['home','sprzet','pers','normy','bad','rad','sys'].indexOf(v)>=0 ? v : 'home'); }
   syncNow(false);
   if(bpw()) { const t0 = Date.now(); const go = () => { if(window.__syncBusy && Date.now()-t0<60000) return setTimeout(go, 1500); radLoad(true); }; setTimeout(go, 4000); }
 }
@@ -5898,12 +5905,12 @@ function sesExpired(){ if(!SES) return; sesClear(); showLogin('Sesja wygasła �
 function enterApp(){
   const me = (SES && SES.me) || {};
   document.body.classList.remove('nolog'); document.body.classList.add('zal'); $('login').hidden = true;
-  document.body.classList.toggle('rola-bad', me.d==='badania'); document.body.classList.toggle('rola-kl', me.d==='klient');
+  document.body.classList.toggle('rola-bad', me.d==='badania' || me.d==='badacz'); document.body.classList.toggle('rola-bdc', me.d==='badacz'); document.body.classList.toggle('rola-kl', me.d==='klient');
   $('nuser').hidden = false; $('nuname').textContent = [me.i, me.n].filter(Boolean).join(' ');
   $('nusers').hidden = me.d!=='admin';
   if(me.d==='klient'){ klLoad(); return; }
   if(!APP_STARTED){ APP_STARTED = true; startApp(); }
-  else if(me.d==='badania') show('bad');
+  else if(me.d==='badania' || me.d==='badacz') show('bad');
 }
 function bCanZat(){ const me = SES && SES.me; return !me || !!me.z; } // serwer i tak sprawdza uprawnienie
 function zipBin(files){ // ZIP bez kompresji (PDF są już skompresowane): [[nazwa, Uint8Array]]
@@ -6014,7 +6021,7 @@ $('lgboot').onsubmit = async (ev) => {
 };
 $('nlogout').onclick = async () => { const t = sesTok(); sesClear(); try{ localStorage.removeItem(PAM_LS); if(navigator.credentials && navigator.credentials.preventSilentAccess) navigator.credentials.preventSilentAccess(); }catch(e){} try{ if(t) await scriptCall('logout', {tok:t}); }catch(e){} location.reload(); };
 // --- zarządzanie kontami (administrator) ---
-const DOST_TXT = {admin:'administrator', pelny:'pełny', badania:'tylko Badania', klient:'klient (panel sprawozdań)'}; let USR_KL = [];
+const DOST_TXT = {admin:'administrator', pelny:'pełny', badania:'tylko Badania', badacz:'badacz (kalkulator + wykazy)', klient:'klient (panel sprawozdań)'}; let USR_KL = [];
 function usrDraw(list){
   const tb = $('usrbody'); tb.innerHTML = '';
   (list||[]).forEach((u) => {
