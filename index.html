@@ -2404,18 +2404,31 @@ async function bKlUdost(r, on){ // udostępnienie sprawozdania w panelu klienta 
   if(!confirm(on ? 'Udostępnić sprawozdanie '+r.numer+' klientowi „'+f+'”?\n\nPojawi się w panelu klienta (konta z dostępem „klient” tej firmy).' : 'Ukryć sprawozdanie '+r.numer+' w panelu klienta „'+f+'”?')) return;
   try{ await badSave('klient', r.id, {co:on ? 'udost' : 'cofnij'}); setMsg(on ? 'Sprawozdanie '+r.numer+' jest widoczne w panelu klienta.' : 'Sprawozdanie '+r.numer+' ukryte przed klientem.'); }catch(e){ setMsg(e.message, true); }
 }
+const B_OWN_MAIL = /spawtest|@anthropic|no-?reply|noreply|mailer-daemon/i;
+function bMailAdd(firm, list, save){ // dopisuje adresy do klienta w bazie (tworzy klienta, gdy go nie ma); zwraca true, gdy coś dodano
+  const n = String(firm||'').split('\n')[0].trim(); if(!n) return false; const s = bSettings(); s.klienci = s.klienci || [];
+  let k = s.klienci.find((x) => String(x.n||'').trim().toLowerCase()===n.toLowerCase()); const add = (list||[]).map((x) => String(x||'').trim().toLowerCase()).filter((x) => /^[^@\s<>"]+@[^@\s<>"]+\.[a-z]{2,}$/.test(x) && !B_OWN_MAIL.test(x));
+  if(!add.length) return false; if(!k){ k = {n, ul:'', mi:''}; s.klienci.push(k); }
+  const cur = String(k.e||'').split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean), nw = add.filter((x) => !cur.includes(x)); if(!nw.length) return false;
+  k.e = cur.concat(nw).join(', '); if(save) badCall('badsettings', {data:JSON.stringify(s)}).catch(() => {}); return true;
+}
+function bHarvestMails(){ // adresy nadawców e-maili ze zleceniami → baza klientów, przypisane do firmy ze zlecenia (wymóg użytkownika 02.01.2027)
+  try{ let ch = false; (BAD.zl||[]).forEach((z) => { const x = zlD(z), firm = z.klient || x.h.klient_nazwa, src = [x.auto && x.auto.od, x.h.kontakt, x.h.email].filter(Boolean).join(' '); const m = src.match(/[^@\s<>"(),;:]+@[^@\s<>"(),;:]+\.[a-z]{2,}/gi); if(m && bMailAdd(firm, m, false)) ch = true; });
+    if(ch) badCall('badsettings', {data:JSON.stringify(bSettings())}).catch(() => {}); }catch(e){}
+}
 async function bKlMail(rs){ // e-mail z załącznikami: plik .eml (wersja robocza) – Outlook otwiera go jako nową wiadomość z PDF w załączniku (mailto nie umie dołączyć pliku); wymóg użytkownika 02.01.2027
   rs = Array.isArray(rs) ? rs : [rs]; rs = rs.filter((r) => r && r.plik_sprawozdania); if(!rs.length) return;
-  const firms = [...new Set(rs.map(bFirma))], f = firms[0], K = 'spw-klmail', M = (() => { try{ return JSON.parse(localStorage.getItem(K)||'{}'); }catch(e){ return {}; } })();
+  const firms = [...new Set(rs.map(bFirma))], f = firms[0], K = 'spw-klmail', M = (() => { try{ return JSON.parse(localStorage.getItem(K)||'{}'); }catch(e){ return {}; } })(), kb = bKlient(f);
   if(firms.length>1 && !confirm('Zaznaczone sprawozdania są dla różnych firm ('+firms.join(', ')+'). Przygotować jeden e-mail do wszystkich?')) return;
-  const adr = prompt('Adres e-mail klienta „'+f+'” (kilka rozdziel przecinkiem):', M[f]||''); if(adr==null) return;
-  const a = adr.trim(); if(a){ M[f] = a; try{ localStorage.setItem(K, JSON.stringify(M)); }catch(e){} }
+  const adr = prompt('Adres e-mail klienta „'+f+'” (kilka rozdziel przecinkiem):', M[f] || (kb && kb.e) || ''); if(adr==null) return;
+  const a = adr.trim(); if(a){ M[f] = a; try{ localStorage.setItem(K, JSON.stringify(M)); }catch(e){} bMailAdd(f, a.split(/[,;\s]+/), true); }
   try{
     const att = [], b64w = (b) => b.replace(/.{1,76}/g, '$&\r\n'), u64 = (t) => btoa(unescape(encodeURIComponent(t))), hdr = (t) => /^[\x20-\x7e]*$/.test(t) ? t : '=?UTF-8?B?'+u64(t)+'?=';
     for(let i=0;i<rs.length;i++){ const r = rs[i]; setMsg('Pobieram PDF '+(i+1)+' z '+rs.length+': '+r.numer+'…'); const o = await badCall('badfile', {id:r.plik_sprawozdania}); if(!o || !o.b64) throw new Error('Nie udało się pobrać PDF sprawozdania '+r.numer+'.'); att.push({nm:String(r.numer||'Sprawozdanie').replace(/[\/\\:*?"<>|]/g, '-')+'.pdf', b64:o.b64}); }
     const one = rs.length===1, r0 = rs[0], d = bDane(r0), zl = [...new Set(rs.map((r) => r.nr_zlecenia).filter(Boolean))];
     const sub = one ? 'Sprawozdanie z badań nr '+r0.numer+(r0.nr_zlecenia ? ' – zlecenie '+r0.nr_zlecenia : '') : 'Sprawozdania z badań nr '+rs.map((r) => r.numer).join(', ')+(zl.length===1 ? ' – zlecenie '+zl[0] : '');
-    const body = 'Dzień dobry,\r\n\r\nw załączeniu przesyłamy '+(one ? 'sprawozdanie z badań nr '+r0.numer+' z dnia '+bDMY(r0.data_wydania)+(r0.nr_zlecenia ? ' do zlecenia '+r0.nr_zlecenia : '')+(r0.element ? ' (element: '+String(r0.element).split('\n')[0]+')' : '') : 'sprawozdania z badań:\r\n'+rs.map((r) => '- nr '+r.numer+' z dnia '+bDMY(r.data_wydania)+(r.element ? ' – '+String(r.element).split('\n')[0] : '')).join('\r\n')+(zl.length ? '\r\n(zlecenie: '+zl.join(', ')+')' : ''))+'.\r\n\r\nZ poważaniem\r\n'+(d.zatw||'')+'\r\nSPAWTEST';
+    const oe = (r) => { const dd = bDane(r), ob = r.obiekt || dd.obiekt, el = r.element || dd.element; return [ob ? 'obiekt: '+String(ob).split('\n').map((x) => x.trim()).filter(Boolean).join(', ') : '', el ? 'element: '+String(el).split('\n')[0] : ''].filter(Boolean).join('; '); };
+    const body = 'Dzień dobry,\r\n\r\nw załączeniu przesyłamy '+(one ? 'sprawozdanie z badań nr '+r0.numer+' z dnia '+bDMY(r0.data_wydania)+(r0.nr_zlecenia ? ' do zlecenia '+r0.nr_zlecenia : '')+(oe(r0) ? ' ('+oe(r0)+')' : '')+'.' : 'sprawozdania z badań:\r\n'+rs.map((r) => '- nr '+r.numer+' z dnia '+bDMY(r.data_wydania)+(oe(r) ? ' – '+oe(r) : '')).join(';\r\n')+(zl.length ? '\r\n(zlecenie: '+zl.join(', ')+')' : '')+'.')+'\r\n'; // bez podpisu – stopki są ustawione w programach pocztowych (wymóg użytkownika 02.01.2027)
     const B = 'spw'+Date.now().toString(36);
     let eml = (a ? 'To: '+a+'\r\n' : '')+'Subject: '+hdr(sub)+'\r\nX-Unsent: 1\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="'+B+'"\r\n\r\n--'+B+'\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n'+b64w(u64(body));
     att.forEach((x) => { eml += '--'+B+'\r\nContent-Type: application/pdf; name="'+hdr(x.nm)+'"\r\nContent-Disposition: attachment; filename="'+hdr(x.nm)+'"\r\nContent-Transfer-Encoding: base64\r\n\r\n'+b64w(x.b64); });
@@ -2446,7 +2459,7 @@ async function loadBad(msgEl){
   if(!bpw()){ m.textContent = 'Podaj hasło do badań i kliknij „Zaloguj / odśwież".'; m.className = 'msg'; return; }
   m.textContent = 'Pobieram sprawozdania…'; m.className = 'msg';
   try{
-    const o = await badCall('badread'); BAD.rows = o.rows || []; BAD.zl = o.zlecenia || []; BAD.loaded = true; if(o.konto) try{ localStorage.setItem('drive-konto', o.konto); }catch(x){}
+    const o = await badCall('badread'); BAD.rows = o.rows || []; BAD.zl = o.zlecenia || []; BAD.loaded = true; setTimeout(bHarvestMails, 0); if(o.konto) try{ localStorage.setItem('drive-konto', o.konto); }catch(x){}
     try{ BAD.settings = o.settings ? JSON.parse(o.settings) : null; }catch(e){ BAD.settings = null; }
     bSettings(); m.textContent = 'Pozycji w rejestrze: '+BAD.rows.length+'.'; drawBad(); drawBSet(); drawZl();
   }catch(e){ if(e.badpwd){ try{ localStorage.removeItem(BPWK); }catch(x){} } m.textContent = e.message; m.className = 'msg err'; }
@@ -2526,14 +2539,14 @@ function drawBSet(){
 }
 function drawBKlienci(){
   const s = bSettings(), host = $('bsethost'); host.replaceChildren(); s.klienci = s.klienci || [];
-  const box = document.createElement('div'); box.className = 'setbox'; box.innerHTML = '<h3>Baza klientów (zleceniodawców)</h3><p class="msg" style="margin:0 0 8px">Wpisz nazwę i adres – w formularzu sprawozdania wybierzesz klienta z listy „Zapisani zleceniodawcy” albo wpiszesz pierwsze litery nazwy. „Znacznik spoin” to początek numerów spoin charakterystyczny dla klienta (np. HK/ dla Hydro-Kan) – zlecenia z takimi numerami są przypisywane do tego klienta automatycznie. Klienci wpisani w sprawozdaniach dopisują się tu automatycznie.</p>'; host.appendChild(box);
+  const box = document.createElement('div'); box.className = 'setbox'; box.innerHTML = '<h3>Baza klientów (zleceniodawców)</h3><p class="msg" style="margin:0 0 8px">Wpisz nazwę i adres – w formularzu sprawozdania wybierzesz klienta z listy „Zapisani zleceniodawcy” albo wpiszesz pierwsze litery nazwy. „Znacznik spoin” to początek numerów spoin charakterystyczny dla klienta (np. HK/ dla Hydro-Kan) – zlecenia z takimi numerami są przypisywane do tego klienta automatycznie. Klienci wpisani w sprawozdaniach dopisują się tu automatycznie, a adresy e-mail – z e-maili ze zleceniami i z wysyłki sprawozdań.</p>'; host.appendChild(box);
   const q = document.createElement('input'); q.type = 'text'; q.placeholder = 'Szukaj klienta…'; q.style.cssText = 'margin:0 0 8px;max-width:320px'; box.appendChild(q);
   const list = document.createElement('div'); box.appendChild(list);
   const inp = (val, ph, fn) => { const e = document.createElement('input'); e.type = 'text'; e.value = val||''; e.placeholder = ph; e.oninput = () => fn(e.value); return e; };
   const draw = () => { list.replaceChildren(); const t = q.value.trim().toLowerCase();
-    s.klienci.forEach((k, i) => { if(t && [k.n, k.ul, k.mi].join(' ').toLowerCase().indexOf(t)<0) return; const row = document.createElement('div'); row.className = 'setrow'; row.style.cssText = 'display:grid;grid-template-columns:2fr 1.4fr 1.4fr .7fr auto;gap:6px;align-items:center;margin-bottom:5px';
+    s.klienci.forEach((k, i) => { if(t && [k.n, k.ul, k.mi, k.e].join(' ').toLowerCase().indexOf(t)<0) return; const row = document.createElement('div'); row.className = 'setrow'; row.style.cssText = 'display:grid;grid-template-columns:2fr 1.4fr 1.4fr .7fr 1.6fr auto;gap:6px;align-items:center;margin-bottom:5px';
       const x = document.createElement('button'); x.type = 'button'; x.className = 'kb'; x.textContent = '✕'; x.onclick = () => { if(confirm('Usunąć klienta „'+(k.n||'')+'” z bazy?')){ s.klienci.splice(i,1); draw(); } };
-      row.append(inp(k.n, 'Nazwa', (v) => k.n = v), inp(k.ul, 'Adres (ulica)', (v) => k.ul = v), inp(k.mi, 'Kod pocztowy i miasto', (v) => k.mi = v), inp(k.znak, 'Znacznik spoin (np. HK/)', (v) => k.znak = v), x); list.appendChild(row); });
+      row.append(inp(k.n, 'Nazwa', (v) => k.n = v), inp(k.ul, 'Adres (ulica)', (v) => k.ul = v), inp(k.mi, 'Kod pocztowy i miasto', (v) => k.mi = v), inp(k.znak, 'Znacznik spoin (np. HK/)', (v) => k.znak = v), inp(k.e, 'E-mail (kilka po przecinku)', (v) => k.e = v), x); list.appendChild(row); });
     if(!s.klienci.length) list.innerHTML = '<p class="msg">Baza jest pusta.</p>'; };
   q.oninput = draw; draw();
   const ad = document.createElement('button'); ad.type = 'button'; ad.textContent = '+ Dodaj klienta'; ad.onclick = () => { q.value = ''; s.klienci.unshift({n:'', ul:'', mi:''}); draw(); const f = list.querySelector('input'); if(f) f.focus(); }; box.appendChild(ad);
@@ -2592,7 +2605,7 @@ const bMatchClient = (rows) => (bSettings().klienci||[]).filter((k) => k.znak &&
 const bKlient = (n) => { const q = String(n||'').trim().toLowerCase(); return q ? (bSettings().klienci||[]).filter((k) => String(k.n||'').trim().toLowerCase()===q)[0] || null : null; };
 async function bRememberClient(d){
   const n = String(d.klient_nazwa||'').trim(); if(!n) return; const s = bSettings(); s.klienci = s.klienci || [];
-  const i = s.klienci.findIndex((x) => String(x.n||'').trim().toLowerCase()===n.toLowerCase()), k = {n, ul:String(d.klient_ulica||'').trim(), mi:String(d.klient_miasto||'').trim(), znak:i>=0 ? (s.klienci[i].znak||'') : ''};
+  const i = s.klienci.findIndex((x) => String(x.n||'').trim().toLowerCase()===n.toLowerCase()), k = {n, ul:String(d.klient_ulica||'').trim(), mi:String(d.klient_miasto||'').trim(), znak:i>=0 ? (s.klienci[i].znak||'') : '', e:i>=0 ? (s.klienci[i].e||'') : ''}; if(!k.e) delete k.e;
   if(i>=0 && s.klienci[i].n===k.n && s.klienci[i].ul===k.ul && s.klienci[i].mi===k.mi) return;
   if(i>=0) s.klienci[i] = k; else s.klienci.push(k);
   s.klienci.sort((a, b) => a.n.localeCompare(b.n));
