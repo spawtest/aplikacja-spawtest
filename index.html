@@ -3859,7 +3859,9 @@ async function bMakePdf(rec, say){
 const WY_MET = {p:'p – podstawowa', o:'o – obwodowa', e:'e – eliptyczna', pe:'pe – półeliptyczna', c:'c – centryczna', xc:'xc – ekscentryczna'};
 const wyMe = () => { const me = (SES && SES.me) || {}; return [me.n, me.i].filter(Boolean).join(' ').trim(); };
 const wyIsMgr = () => { const me = SES && SES.me; return !me || me.d==='admin' || !!me.z; };
-const wyMine = (x) => { const me = wyMe(); return !!me && (x.rt_os||[]).some((o) => bSigName(o, me) || bSigName(me, o)); };
+const wy6 = () => { const d = new Date(); if(d.getHours() < 6) d.setDate(d.getDate()-1); d.setHours(6, 0, 0, 0); return d.getTime(); }; // przydziały ważne do 6:00 następnego dnia (wymóg użytkownika 02.01.2027)
+const wyOs = (x) => (x.rt_os||[]).filter((o) => o && typeof o==='object' && Date.parse(o.ts) >= wy6()).map((o) => o.n);
+const wyMine = (x) => { const me = wyMe(); return !!me && wyOs(x).some((o) => bSigName(o, me) || bSigName(me, o)); };
 const wyRtRows = (x) => x.rows.map((r, i) => ({r, i})).filter((o) => o.r.m && o.r.m.RT && !o.r.bez);
 const wyDone = (x) => { const m = {}; (x.wykazy||[]).forEach((w) => (w.rows||[]).forEach((q) => { if(q.ri!=null) m[q.ri] = w; })); return m; };
 function wyPlan(r){ // liczba radiogramów i metoda z planu RT (jak przy szkicach), mb = obwód
@@ -3870,7 +3872,7 @@ function wyPlan(r){ // liczba radiogramów i metoda z planu RT (jak przy szkicac
 function drawWy(){
   const host = $('wybody'); if(!host) return; host.replaceChildren(); const mgr = wyIsMgr(), f = $('wyf').value || (mgr ? 'all' : 'mine');
   if(!mgr){ $('wyf').value = 'mine'; $('wyf').disabled = true; }
-  const list = (BAD.zl||[]).map((z) => ({z, x:zlD(z)})).filter((o) => !o.x.zamk && wyRtRows(o.x).length && (f!=='mine' || wyMine(o.x)) && (f!=='none' || !(o.x.rt_os||[]).length))
+  const list = (BAD.zl||[]).map((z) => ({z, x:zlD(z)})).filter((o) => !o.x.zamk && wyRtRows(o.x).length && (f!=='mine' || wyMine(o.x)) && (f!=='none' || !wyOs(o.x).length))
     .sort((a, b) => (b.z.data_zlecenia||'').localeCompare(a.z.data_zlecenia||''));
   $('wycnt').textContent = 'Zleceń z RT: '+list.length;
   if(!list.length){ host.innerHTML = '<p class="msg">'+(f==='mine' ? 'Nie masz przydzielonych zleceń RT.' : 'Brak otwartych zleceń z badaniami RT.')+'</p>'; return; }
@@ -3878,9 +3880,10 @@ function drawWy(){
     const rr = wyRtRows(x), dn = wyDone(x), nd = rr.filter((o) => dn[o.i]).length, card = document.createElement('div'); card.className = 'setbox'; card.style.marginBottom = '10px';
     card.innerHTML = '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline"><b>'+eh(String(z.klient||'').split('\n')[0])+'</b><span>zlecenie '+eh(z.nr_zlecenia||'—')+'</span><span class="msg">'+eh(z.obiekt||'')+'</span><span class="msg">złącza RT w wykazach: '+nd+' / '+rr.length+'</span></div>';
     const who = document.createElement('div'); who.style.cssText = 'margin:6px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center'; who.innerHTML = '<span>Przydzielone:</span>';
-    (x.rt_os||[]).forEach((o, k) => { const sp = document.createElement('span'); sp.className = 'bst ok'; sp.textContent = o; if(mgr){ const xb = document.createElement('button'); xb.type = 'button'; xb.className = 'kb'; xb.textContent = '✕'; xb.title = 'Usuń przydział'; xb.style.marginLeft = '4px'; xb.onclick = async () => { x.rt_os.splice(k, 1); await wySave(z, x); }; sp.appendChild(xb); } who.appendChild(sp); });
-    if(!(x.rt_os||[]).length){ const sp = document.createElement('span'); sp.className = 'msg'; sp.textContent = 'nikt'; who.appendChild(sp); }
-    if(mgr){ const se = document.createElement('select'); se.add(new Option('＋ przydziel osobę…', '')); UPW_ORDER.forEach((n) => { if(!(x.rt_os||[]).includes(n)) se.add(new Option(n, n)); }); se.onchange = async () => { if(!se.value) return; (x.rt_os = x.rt_os || []).push(se.value); x.rt_przydz = {data:new Date().toISOString().slice(0,10), kto:wyMe()}; await wySave(z, x); }; who.appendChild(se); }
+    const act = wyOs(x); act.forEach((o) => { const sp = document.createElement('span'); sp.className = 'bst ok'; sp.textContent = o; if(mgr){ const xb = document.createElement('button'); xb.type = 'button'; xb.className = 'kb'; xb.textContent = '✕'; xb.title = 'Usuń przydział'; xb.style.marginLeft = '4px'; xb.onclick = async () => { x.rt_os = (x.rt_os||[]).filter((q) => q && typeof q==='object' && q.n!==o && Date.parse(q.ts) >= wy6()); await wySave(z, x); }; sp.appendChild(xb); } who.appendChild(sp); });
+    if(act.length){ const sp = document.createElement('span'); sp.className = 'msg'; sp.style.fontSize = '12px'; sp.textContent = '(do jutra 6:00)'; who.appendChild(sp); }
+    if(!act.length){ const sp = document.createElement('span'); sp.className = 'msg'; sp.textContent = 'nikt'; who.appendChild(sp); }
+    if(mgr){ const se = document.createElement('select'); se.add(new Option('＋ przydziel osobę…', '')); UPW_ORDER.forEach((n) => { if(!act.includes(n)) se.add(new Option(n, n)); }); se.onchange = async () => { if(!se.value) return; x.rt_os = (x.rt_os||[]).filter((q) => q && typeof q==='object' && Date.parse(q.ts) >= wy6()); x.rt_os.push({n:se.value, ts:new Date().toISOString(), kto:wyMe()}); await wySave(z, x); }; who.appendChild(se); }
     card.appendChild(who);
     const bw = document.createElement('div'); bw.className = 'brow';
     const nb = document.createElement('button'); nb.type = 'button'; nb.textContent = '＋ Nowy wykaz radiogramów'; nb.onclick = () => wyEdit(z, x, null); bw.appendChild(nb); card.appendChild(bw);
@@ -3898,17 +3901,18 @@ const wyRaz = (q) => { const n = String(q.nr||'').split(/[,;]/).map((s) => s.tri
 async function wySave(z, x){ try{ setMsg('Zapisuję…'); await zlSave('update', z.id, z, x); setMsg('Zapisano.'); }catch(e){ setMsg(e.message, true); } drawWy(); }
 function wyEdit(z, x, k, ro){ // okno wykazu: styki ze zlecenia (RT) + parametry badania
   const w0 = k==null ? null : x.wykazy[k], dn = wyDone(x), rr = wyRtRows(x), today = new Date().toISOString().slice(0,10);
-  const w = w0 ? JSON.parse(JSON.stringify(w0)) : {id:'W'+Date.now().toString(36), met:'RT', data:today, brygada:wyMe(), godz:'', autor:wyMe(), rows:[], par:[]};
+  const w = w0 ? JSON.parse(JSON.stringify(w0)) : {id:'W'+Date.now().toString(36), met:'RT', data:today, brygada:wyMe(), godz:'', autor:wyMe(), os2:'', rows:[], par:[]};
   const S = bSettingsGen('RT').def || {}, srcs = bRtSrcCur(), srcTxt = (s) => (s.apar ? s.apar+' / ' : '')+(s.izo||'')+' nr '+s.nr;
   if(!w.par.length) w.par = [{src:'', akt:'', prad:'', sfd:'', czas:'', blona:S.blona||RT_FILMS[0], okl:S.okladki||'Pb 0,1/0,1', met:'o'}];
   let dlg = $('wydlg'); if(dlg) dlg.remove(); dlg = document.createElement('dialog'); dlg.id = 'wydlg'; dlg.style.maxWidth = '1200px';
   dlg.innerHTML = '<h3 style="margin:0 0 4px">Wykaz wykonanych radiogramów – zlecenie '+eh(z.nr_zlecenia||'')+' ('+eh(String(z.klient||'').split('\n')[0])+')</h3><p class="msg" id="wymsg" style="margin:0 0 6px"></p>'
-    + '<div class="g" style="grid-template-columns:160px 1fr 180px;display:grid;gap:8px"><label>Data<input type="date" id="wyd"></label><label>Brygada (imiona, nazwiska)<input type="text" id="wyb"></label><label>Godziny pracy<input type="text" id="wyg" placeholder="np. 7:00–15:00"></label></div>'
+    + '<div class="g" style="grid-template-columns:150px 1fr 1fr 160px;display:grid;gap:8px"><label>Data<input type="date" id="wyd"></label><label>Brygada – wypełniający wykaz<input type="text" id="wyb" disabled></label><label>Druga osoba w brygadzie (opcjonalnie)<select id="wyb2"></select></label><label>Godziny pracy<input type="text" id="wyg" placeholder="np. 7:00–15:00"></label></div>'
     + '<h4 style="margin:10px 0 4px">Styki prześwietlone</h4><div class="box"><table><thead><tr><th></th><th>Oznaczenie obiektu</th><th>Nr rurociągu / zbiornika</th><th>Nr styku</th><th>Ø x g</th><th>Rdgm na styku</th><th>Razem</th><th>Ilość mb</th><th>Nr param.</th><th>Uwagi</th></tr></thead><tbody id="wyrows"></tbody></table></div>'
     + '<h4 style="margin:10px 0 4px">Parametry badania</h4><div class="box"><table><thead><tr><th>Lp</th><th>Defektoskop / źródło</th><th>Aktywność [Ci] lub napięcie [kV]</th><th>Prąd żarzenia</th><th>SFD [mm]</th><th>Czas [s]</th><th>Rodzaj błony</th><th>Okładki</th><th>Metoda</th><th></th></tr></thead><tbody id="wypar"></tbody></table></div><button type="button" id="wypadd" class="kb" style="margin-top:4px">+ parametr</button>'
     + '<div class="btns" style="margin-top:10px"></div>';
   document.body.appendChild(dlg); const $w = (s) => dlg.querySelector(s), msg = (t, er) => { $w('#wymsg').textContent = t; $w('#wymsg').className = 'msg'+(er ? ' err' : ''); };
-  $w('#wyd').value = w.data; $w('#wyb').value = w.brygada; $w('#wyg').value = w.godz||''; ['#wyd','#wyb','#wyg'].forEach((s) => $w(s).disabled = !!ro);
+  $w('#wyd').value = w.data; $w('#wyb').value = w.autor || w.brygada; $w('#wyg').value = w.godz||''; ['#wyd','#wyg'].forEach((s) => $w(s).disabled = !!ro);
+  { const b2 = $w('#wyb2'); b2.add(new Option('— brak —', '')); UPW_ORDER.forEach((n) => { if(!bSigName(n, w.autor||'') && !bSigName(w.autor||'', n)) b2.add(new Option(n, n)); }); if(w.os2 && ![...b2.options].some((o) => o.value===w.os2)) b2.add(new Option(w.os2, w.os2)); b2.value = w.os2||''; b2.disabled = !!ro; }
   const inp = (v, fn, wd, list) => { const e = document.createElement('input'); e.type = 'text'; e.value = v==null ? '' : v; e.style.width = (wd||70)+'px'; e.disabled = !!ro; if(list) e.setAttribute('list', list); e.oninput = () => fn(e.value); return e; };
   const sel = {}; w.rows.forEach((q) => { if(q.ri!=null) sel[q.ri] = q; });
   const drawRows = () => { const tb = $w('#wyrows'); tb.replaceChildren();
@@ -3936,7 +3940,7 @@ function wyEdit(z, x, k, ro){ // okno wykazu: styki ze zlecenia (RT) + parametry
   $w('#wypadd').hidden = !!ro; $w('#wypadd').onclick = () => { const l = w.par[w.par.length-1] || {}; w.par.push(Object.assign({}, l, {czas:''})); drawPar(); };
   drawRows(); drawPar();
   const btns = $w('.btns'), mk = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = fn; btns.appendChild(b); return b; };
-  const collect = () => { w.data = $w('#wyd').value || today; w.brygada = $w('#wyb').value.trim(); w.godz = $w('#wyg').value.trim(); w.rows = rr.filter(({i}) => sel[i]).map(({i}) => sel[i]); w.zm = new Date().toISOString().slice(0,16).replace('T', ' '); };
+  const collect = () => { w.data = $w('#wyd').value || today; w.os2 = $w('#wyb2').value; w.brygada = [w.autor, w.os2].filter(Boolean).join(', '); w.godz = $w('#wyg').value.trim(); w.rows = rr.filter(({i}) => sel[i]).map(({i}) => sel[i]); w.zm = new Date().toISOString().slice(0,16).replace('T', ' '); };
   if(!ro) mk('Zapisz wykaz', async () => { collect(); if(!w.rows.length) return msg('Zaznacz co najmniej jeden prześwietlony styk.', true); x.wykazy = x.wykazy || []; if(w0) x.wykazy[k] = w; else x.wykazy.push(w); msg('Zapisuję…'); try{ await zlSave('update', z.id, z, x); dlg.close(); dlg.remove(); setMsg('Zapisano wykaz z '+bDMY(w.data)+'.'); drawWy(); }catch(e){ msg(e.message, true); } });
   mk('🖨 Podgląd / drukuj', () => { collect(); dlg.close(); wyPrint(z, x, w, () => dlg.showModal()); });
   mk('Zamknij', () => { dlg.close(); dlg.remove(); });
@@ -3992,7 +3996,7 @@ function drawZl(){
   list.forEach((z) => {
     const x = zlD(z), tr = document.createElement('tr'), met = {};
     x.rows.forEach((r) => ZL_METS.forEach((k) => { if(r.m && r.m[k] && !r.bez){ met[k] = met[k] || {n:0, s:0, nums:new Set()}; met[k].n++; const rp = r.spr && zlRep(r.spr[k]); if(rp){ met[k].s++; met[k].nums.add(rp.numer || 'projekt'); } } }));
-    const sum = Object.keys(met).map((k) => k+' '+met[k].s+'/'+met[k].n+(met[k].nums.size ? ' ('+[...met[k].nums].join(', ')+')' : '')).join(' · ');
+    const sum = Object.keys(met).map((k) => k+' '+met[k].s+'/'+met[k].n+(met[k].nums.size ? ' ('+[...met[k].nums].join(', ')+')' : '')).join(' · ') + ((x.wykazy||[]).length ? ' · wykazy RT: '+Object.keys(wyDone(x)).length+'/'+wyRtRows(x).length+' spoin' : '');
     [bDMY(z.data_zlecenia), z.klient, (x.auto ? '📥 ' : '')+(z.nr_zlecenia||''), z.obiekt, String(x.rows.length), sum || '—', zlStatus(x)].forEach((c, i) => { const td = document.createElement('td'); td.textContent = c||''; if(i===2) td.style.fontWeight = '600'; if(i===5) td.style.fontSize = '12px'; tr.appendChild(td); });
     const ta = document.createElement('td'); ta.style.whiteSpace = 'nowrap';
     const mk = (t, fn, ti) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = t; if(ti) b.title = ti; b.onclick = fn; ta.appendChild(b); ta.appendChild(document.createTextNode(' ')); };
@@ -4191,6 +4195,7 @@ function openZl(id, note){
   th.innerHTML = '<tr><th><input type="checkbox" id="zlchk" title="zaznacz / odznacz wszystkie"></th><th>Lp.</th>'+ZL_COLS.map((c) => '<th>'+c[1]+(c[0]==='cecha' ? '<label style="display:block;font-weight:normal;font-size:11px;white-space:nowrap" title="Zaznaczone: cecha spawacza trafi do kolumny Uwagi w sprawozdaniu"><input type="checkbox" id="zlcechaspr"> na spraw.</label>' : '')+'</th>').join('')+ZL_METS.map((m) => '<th title="badanie '+m+'">'+m+'</th>').join('')+'<th title="Zaznacz, gdy na tę pozycję nie będzie wystawiane sprawozdanie (np. badanie odwołane) – zlecenie można wtedy zamknąć">Bez spraw.</th><th>Sprawozdania</th><th></th></tr>';
   const draw = () => {
     tb.replaceChildren();
+    const WYD = wyDone(x);
     x.rows.forEach((r, i) => { r.m = r.m || {}; r.spr = r.spr || {};
       const tr = document.createElement('tr'), td0 = document.createElement('td'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = r.on!==false; cb.onchange = () => { r.on = cb.checked; }; td0.appendChild(cb); tr.appendChild(td0);
       const tl = document.createElement('td'); tl.textContent = i+1; tr.appendChild(tl);
@@ -4203,7 +4208,7 @@ function openZl(id, note){
         td.appendChild(e); tr.appendChild(td); });
       ZL_METS.forEach((m) => { const td = document.createElement('td'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!r.m[m]; c.onchange = () => { if(c.checked) r.m[m] = 1; else delete r.m[m]; dirty = true; }; td.style.textAlign = 'center'; td.appendChild(c); tr.appendChild(td); });
       { const td = document.createElement('td'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!r.bez; c.title = 'Nie będzie sprawozdania na tę pozycję'; c.onchange = () => { if(c.checked) r.bez = 1; else delete r.bez; tr.style.opacity = r.bez ? .55 : ''; dirty = true; }; td.style.textAlign = 'center'; td.appendChild(c); tr.appendChild(td); if(r.bez) tr.style.opacity = .55; } // pozycja bez sprawozdania (wymóg użytkownika 31.12.2026)
-      const ts = document.createElement('td'); ts.style.cssText = 'font-size:11.5px;white-space:nowrap'; ts.textContent = (r.bez ? 'bez sprawozdania ' : '')+Object.keys(r.spr).map((m) => { const rp = zlRep(r.spr[m]); return rp ? m+': '+(rp.numer || 'projekt') : ''; }).filter(Boolean).join(', '); tr.appendChild(ts);
+      const ts = document.createElement('td'); ts.style.cssText = 'font-size:11.5px;white-space:nowrap'; ts.textContent = (r.bez ? 'bez sprawozdania ' : '')+Object.keys(r.spr).map((m) => { const rp = zlRep(r.spr[m]); return rp ? m+': '+(rp.numer || 'projekt') : ''; }).filter(Boolean).join(', '); { const wk = WYD[i]; if(wk){ const sp = document.createElement('div'); sp.style.cssText = 'color:#1a7f37'; sp.textContent = '✓ wykaz RT '+bDMY(wk.data)+(wk.brygada ? ' ('+wk.brygada+')' : ''); sp.title = 'Spoina jest na wykazie wykonanych radiogramów'; ts.appendChild(sp); } } tr.appendChild(ts);
       const tx = document.createElement('td'), xb = document.createElement('button'); xb.type = 'button'; xb.className = 'kb'; xb.textContent = '✕'; xb.onclick = () => { x.rows.splice(i, 1); dirty = true; draw(); }; tx.appendChild(xb); tr.appendChild(tx);
       tb.appendChild(tr); });
     $z('#zlchk').checked = x.rows.length>0 && x.rows.every((r) => r.on!==false);
