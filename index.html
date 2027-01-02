@@ -340,6 +340,26 @@ body.zal .brow:has(#badpwd),body.zal .brow:has(#radpwd){display:none}
 #usrdlg select,#usrdlg input{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--inline);border-radius:6px;padding:6px 8px}
 #usrdlg form{margin-top:14px}#usrdlg .usrrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}#usrdlg .usrrow input{flex:1 1 150px}
 #usrdlg tr.off td{color:var(--muted)}
+
+/* Wykazy – wersja na telefon (wymóg użytkownika 02.01.2027: wykaz wypełniany na telefonie) */
+@media (max-width:760px){
+ #wydlg{width:100vw;max-width:100vw!important;height:100dvh;max-height:100dvh;margin:0;padding:10px 10px 80px;border-radius:0;box-sizing:border-box}
+ #wydlg h3{font-size:16px}
+ #wydlg .wyg{grid-template-columns:1fr!important}
+ #wydlg .box{overflow:visible;max-height:none;border:0;padding:0}
+ #wydlg thead,#bpanwy thead{display:none}
+ #wydlg table,#wydlg tbody,#wydlg tr,#wydlg td,#bpanwy table,#bpanwy tbody,#bpanwy tr,#bpanwy td{display:block;width:100%;box-sizing:border-box}
+ #wydlg tr,#bpanwy tr{border:1px solid #d9dce5;border-radius:10px;margin:0 0 8px;padding:8px;background:#fff}
+ #wydlg td,#bpanwy td{border:0!important;padding:3px 0!important;text-align:left!important}
+ #wydlg td[data-l]::before,#bpanwy td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:#6b7280;margin-bottom:1px}
+ #wydlg input[type=text],#wydlg input[type=date],#wydlg select{width:100%!important;font-size:16px;min-height:38px;box-sizing:border-box}
+ #wydlg input[type=checkbox]{width:26px;height:26px;vertical-align:middle}
+ #wydlg tr.wyoff td{display:inline-block;width:auto;vertical-align:middle;margin-right:8px}
+ #wydlg .btns{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:8px 10px;border-top:1px solid #d9dce5;display:flex;gap:6px;flex-wrap:wrap;z-index:5}
+ #wydlg .btns button{flex:1;min-height:42px}
+ #bpanwy .setbox{padding:10px}
+ #bpanwy button{min-height:38px}
+}
 </style>
 </head>
 <body>
@@ -3893,52 +3913,74 @@ function drawWy(){
         const ta = document.createElement('td'); ta.style.whiteSpace = 'nowrap'; const mk = (tx, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = tx; b.onclick = fn; ta.appendChild(b); ta.appendChild(document.createTextNode(' ')); };
         const mineW = mgr || bSigName(w.autor||'', wyMe()) || bSigName(wyMe(), w.autor||'');
         mk(mineW ? '✎ Edytuj' : 'Otwórz', () => wyEdit(z, x, k, !mineW)); mk('🖨 Drukuj', () => wyPrint(z, x, w)); if(mineW) mk('🗑', async () => { if(!confirm('Usunąć wykaz z '+bDMY(w.data)+'?')) return; x.wykazy.splice(k, 1); await wySave(z, x); });
-        tr.appendChild(ta); tb.appendChild(tr); }); t.appendChild(tb); const bx = document.createElement('div'); bx.className = 'box'; bx.appendChild(t); card.appendChild(bx); }
+        tr.appendChild(ta); ['Data','Brygada','Styki','Radiogramy','mb'].forEach((l, j) => { if(tr.children[j]) tr.children[j].dataset.l = l; }); tb.appendChild(tr); }); t.appendChild(tb); const bx = document.createElement('div'); bx.className = 'box'; bx.appendChild(t); card.appendChild(bx); }
     host.appendChild(card);
   });
 }
 const wyRaz = (q) => { const n = String(q.nr||'').split(/[,;]/).map((s) => s.trim()).filter(Boolean).length || 1; return (bNum(q.rd)||0)*n; };
 async function wySave(z, x){ try{ setMsg('Zapisuję…'); await zlSave('update', z.id, z, x); setMsg('Zapisano.'); }catch(e){ setMsg(e.message, true); } drawWy(); }
-function wyEdit(z, x, k, ro){ // okno wykazu: styki ze zlecenia (RT) + parametry badania
+const WY_TC = {e:'elipsa', x:'prostopadle', o:'obwodowo', c:'centrycznie', p:'płaskie'}, WY_TC2M = {e:'e', x:'pe', o:'o', c:'c', p:'p'};
+const wySrcLbl = (x, dd) => { const A = bRtAct(x, dd); return (x.full || x.apar || '—')+' ('+x.izo+')'+(A!=null ? ' – '+A.toFixed(1).replace('.', ',')+' Ci' : ''); }; // jak w sprawozdaniu: aparat i aktywność, bez nr źródła (wymóg użytkownika 02.01.2027)
+function wyEdit(z, x, k, ro){ // okno wykazu: styki ze zlecenia (RT) + parametry badania liczone automatycznie (jak w sprawozdaniu RT), z możliwością zmiany
   const w0 = k==null ? null : x.wykazy[k], dn = wyDone(x), rr = wyRtRows(x), today = new Date().toISOString().slice(0,10);
-  const w = w0 ? JSON.parse(JSON.stringify(w0)) : {id:'W'+Date.now().toString(36), met:'RT', data:today, brygada:wyMe(), godz:'', autor:wyMe(), os2:'', rows:[], par:[]};
-  const S = bSettingsGen('RT').def || {}, srcs = bRtSrcCur(), srcTxt = (s) => (s.apar ? s.apar+' / ' : '')+(s.izo||'')+' nr '+s.nr;
-  if(!w.par.length) w.par = [{src:'', akt:'', prad:'', sfd:'', czas:'', blona:S.blona||RT_FILMS[0], okl:S.okladki||'Pb 0,1/0,1', met:'o'}];
-  let dlg = $('wydlg'); if(dlg) dlg.remove(); dlg = document.createElement('dialog'); dlg.id = 'wydlg'; dlg.style.maxWidth = '1200px';
+  const S = bSettingsGen('RT').def || {};
+  const w = w0 ? JSON.parse(JSON.stringify(w0)) : {id:'W'+Date.now().toString(36), met:'RT', data:today, brygada:wyMe(), godz:'', autor:wyMe(), os2:'', src:'', blona:S.blona||RT_FILMS[0], okl:S.okladki||'Pb 0,1/0,1', rows:[], par:[]};
+  if(!w.blona) w.blona = S.blona||RT_FILMS[0]; if(!w.okl) w.okl = S.okladki||'Pb 0,1/0,1';
+  let dlg = $('wydlg'); if(dlg) dlg.remove(); dlg = document.createElement('dialog'); dlg.id = 'wydlg'; dlg.style.maxWidth = '1250px';
   dlg.innerHTML = '<h3 style="margin:0 0 4px">Wykaz wykonanych radiogramów – zlecenie '+eh(z.nr_zlecenia||'')+' ('+eh(String(z.klient||'').split('\n')[0])+')</h3><p class="msg" id="wymsg" style="margin:0 0 6px"></p>'
-    + '<div class="g" style="grid-template-columns:150px 1fr 1fr 160px;display:grid;gap:8px"><label>Data<input type="date" id="wyd"></label><label>Brygada – wypełniający wykaz<input type="text" id="wyb" disabled></label><label>Druga osoba w brygadzie (opcjonalnie)<select id="wyb2"></select></label><label>Godziny pracy<input type="text" id="wyg" placeholder="np. 7:00–15:00"></label></div>'
-    + '<h4 style="margin:10px 0 4px">Styki prześwietlone</h4><div class="box"><table><thead><tr><th></th><th>Oznaczenie obiektu</th><th>Nr rurociągu / zbiornika</th><th>Nr styku</th><th>Ø x g</th><th>Rdgm na styku</th><th>Razem</th><th>Ilość mb</th><th>Nr param.</th><th>Uwagi</th></tr></thead><tbody id="wyrows"></tbody></table></div>'
-    + '<h4 style="margin:10px 0 4px">Parametry badania</h4><div class="box"><table><thead><tr><th>Lp</th><th>Defektoskop / źródło</th><th>Aktywność [Ci] lub napięcie [kV]</th><th>Prąd żarzenia</th><th>SFD [mm]</th><th>Czas [s]</th><th>Rodzaj błony</th><th>Okładki</th><th>Metoda</th><th></th></tr></thead><tbody id="wypar"></tbody></table></div><button type="button" id="wypadd" class="kb" style="margin-top:4px">+ parametr</button>'
+    + '<div class="wyg" style="display:grid;grid-template-columns:150px 1fr 1fr 160px;gap:8px"><label>Data<input type="date" id="wyd"></label><label>Brygada – wypełniający wykaz<input type="text" id="wyb" disabled></label><label>Druga osoba w brygadzie (opcjonalnie)<select id="wyb2"></select></label><label>Godziny pracy<input type="text" id="wyg" placeholder="np. 7:00–15:00"></label></div>'
+    + '<div class="wyg" style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:6px"><label>Defektoskop (aparat) – aktualne z Ochrony radiologicznej, aktywność na dzień badania<select id="wysrc"></select></label><label>Rodzaj błony<select id="wybl"></select></label><label>Okładki wzmacniające<input type="text" id="wyok"></label></div>'
+    + '<h4 style="margin:10px 0 4px">Styki prześwietlone</h4><div class="box"><table class="wyt1"><thead><tr><th></th><th>Oznaczenie obiektu</th><th>Nr rurociągu / zbiornika</th><th>Nr styku</th><th>Ø x g</th><th>Technika</th><th>Rdgm na styku</th><th>Razem</th><th>Ilość mb</th><th>Nr param.</th><th>Uwagi</th></tr></thead><tbody id="wyrows"></tbody></table></div>'
+    + '<h4 style="margin:10px 0 4px">Parametry badania <span class="msg" style="font-weight:400;font-size:12px">– liczone automatycznie dla każdej grupy styków (technika, Ø, g); wpis ręczny zostaje</span></h4><div class="box"><table class="wyt2"><thead><tr><th>Lp</th><th>Defektoskop typ / nr</th><th>Aktywność [Ci] / napięcie [kV]</th><th>Prąd żarzenia</th><th>SFD [mm]</th><th>Czas [s]</th><th>Rodzaj błony</th><th>Okładki</th><th>Metoda</th><th>Styki</th></tr></thead><tbody id="wypar"></tbody></table></div><p class="msg" id="wyinfo" style="font-size:12px;margin:4px 0 0"></p>'
     + '<div class="btns" style="margin-top:10px"></div>';
   document.body.appendChild(dlg); const $w = (s) => dlg.querySelector(s), msg = (t, er) => { $w('#wymsg').textContent = t; $w('#wymsg').className = 'msg'+(er ? ' err' : ''); };
   $w('#wyd').value = w.data; $w('#wyb').value = w.autor || w.brygada; $w('#wyg').value = w.godz||''; ['#wyd','#wyg'].forEach((s) => $w(s).disabled = !!ro);
   { const b2 = $w('#wyb2'); b2.add(new Option('— brak —', '')); UPW_ORDER.forEach((n) => { if(!bSigName(n, w.autor||'') && !bSigName(w.autor||'', n)) b2.add(new Option(n, n)); }); if(w.os2 && ![...b2.options].some((o) => o.value===w.os2)) b2.add(new Option(w.os2, w.os2)); b2.value = w.os2||''; b2.disabled = !!ro; }
-  const inp = (v, fn, wd, list) => { const e = document.createElement('input'); e.type = 'text'; e.value = v==null ? '' : v; e.style.width = (wd||70)+'px'; e.disabled = !!ro; if(list) e.setAttribute('list', list); e.oninput = () => fn(e.value); return e; };
+  const fillSrc = () => { const se = $w('#wysrc'), dd = $w('#wyd').value || today; se.replaceChildren(); se.add(new Option('— wybierz —', '')); bRtSort(bRtSrcCur(w.src).filter((s) => !(s.od && s.od>dd) || String(s.nr)===String(w.src||'')), dd).forEach((s) => se.add(new Option(wySrcLbl(s, dd), String(s.nr)))); se.value = w.src||''; se.disabled = !!ro; };
+  fillSrc(); { const se = $w('#wybl'); RT_FILMS.forEach((o) => se.add(new Option(o, o))); if(!RT_FILMS.includes(w.blona)) se.add(new Option(w.blona, w.blona)); se.value = w.blona; se.disabled = !!ro; } $w('#wyok').value = w.okl; $w('#wyok').disabled = !!ro;
+  const inp = (v, fn, wd) => { const e = document.createElement('input'); e.type = 'text'; e.value = v==null ? '' : v; e.style.width = (wd||70)+'px'; e.disabled = !!ro; e.oninput = () => fn(e.value, e); return e; };
   const sel = {}; w.rows.forEach((q) => { if(q.ri!=null) sel[q.ri] = q; });
+  const gKey = (q) => (q.tc||'')+'|'+q.od+'|'+q.t;
+  const recalc = () => { // grupy styków → parametry (SFD, czas, aktywność) jak rtAuto w sprawozdaniu RT
+    const src = bRtSrcAll().find((s) => String(s.nr)===String(w.src||'')), dd = w.data, info = [];
+    const bl = String(w.blona||''), film = /\bC3\b/i.test(bl) ? 'D4' : /\bC4\b/i.test(bl) ? 'D5' : /D4/i.test(bl) ? 'D4' : /D5/i.test(bl) ? 'D5' : '';
+    const Q = rr.filter(({i}) => sel[i]).map(({i}) => sel[i]), keys = [...new Set(Q.map(gKey))], old = w.par||[], np = [];
+    keys.forEach((kk) => { const q0 = Q.find((q) => gKey(q)===kk), keep = old.find((p) => p.k===kk && p._man);
+      let p = {k:kk, apar:src ? (src.full || (src.apar+' nr '+src.nr)) : '', akt:'', prad:'-', sfd:'', czas:'', blona:w.blona, okl:w.okl, met:WY_TC2M[q0.tc]||'o'};
+      if(src){ const A = bRtAct(src, dd); if(A!=null) p.akt = (Math.round(A*10)/10).toString().replace('.', ','); }
+      if(src && film && q0.od>0){ try{ const r = rtCalc({tc:q0.tc, od:q0.tc==='p' ? null : q0.od, t:q0.t, L:400, cls:/A/i.test(S.klasa||'') ? 'A' : 'B', film, src, date:dd, fm:'n', nm:'n', N:'', cz:NaN}); if(r && !r.err){ p.sfd = String(Math.round(r.F)); p.czas = String(Math.round(r.tt)); } else if(r && r.err) info.push(q0.wym+': '+r.err); }catch(e){ info.push(q0.wym+': '+e.message); } }
+      np.push(keep ? Object.assign({}, keep) : p); });
+    w.par = np; Q.forEach((q) => { q.par = String(keys.indexOf(gKey(q))+1); });
+    $w('#wyinfo').textContent = !src ? 'Wybierz defektoskop (aparat), aby policzyć aktywność, SFD i czas.' : !film ? 'Wybierz błonę z listy (klasa C3/C4).' : info.join('; ');
+  };
   const drawRows = () => { const tb = $w('#wyrows'); tb.replaceChildren();
     rr.forEach(({r, i}) => { const other = dn[i] && (!w0 || dn[i].id!==w.id) ? dn[i] : null, q = sel[i], tr = document.createElement('tr'); if(other) tr.style.opacity = .5;
       const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!q; c.disabled = !!ro || !!other; c.title = other ? 'W wykazie z '+bDMY(other.data) : 'Prześwietlony';
-      c.onchange = () => { if(c.checked){ const pl = wyPlan(r); sel[i] = {ri:i, obiekt:z.obiekt||'', elem:r.elem||'', nr:r.nr||'', wym:zlWym(r), rd:pl.rd, mb:pl.mb, par:'1', uw:''}; const p0 = w.par[0]; if(p0 && !p0._met){ p0.met = pl.met; } } else delete sel[i]; drawRows(); };
+      c.onchange = () => { if(c.checked){ const pl = wyPlan(r), od = bNum(r.d), t = bNum(r.g); sel[i] = {ri:i, obiekt:z.obiekt||'', elem:r.elem||'', nr:r.nr||'', wym:zlWym(r), od, t, tc:pl.met==='e' ? 'e' : 'o', rd:pl.rd, mb:pl.mb, par:'', uw:''}; } else delete sel[i]; recalc(); drawAll(); };
       const td0 = document.createElement('td'); td0.appendChild(c); tr.appendChild(td0);
-      if(q){ [['obiekt',140],['elem',150],['nr',70]].forEach(([kk, wd]) => { const td = document.createElement('td'); td.appendChild(inp(q[kk], (v) => { q[kk] = v; }, wd)); tr.appendChild(td); });
+      if(q){ [['obiekt',130],['elem',140],['nr',60]].forEach(([kk, wd]) => { const td = document.createElement('td'); td.appendChild(inp(q[kk], (v) => { q[kk] = v; }, wd)); tr.appendChild(td); });
         const tw = document.createElement('td'); tw.textContent = q.wym||''; tr.appendChild(tw);
+        { const td = document.createElement('td'), se = document.createElement('select'); se.disabled = !!ro; Object.keys(WY_TC).forEach((o) => se.add(new Option(WY_TC[o], o))); se.value = q.tc||'o';
+          se.onchange = () => { q.tc = se.value; if(q.od>0 && se.value!=='p'){ try{ const pl = bRtPlan(Object.assign({}, S), se.value, q.od, q.t||5, 0); if(pl && !pl.err){ q.rd = pl.poz.length; if(pl.tc && pl.tc!==se.value){ q.tc = pl.tc; msg('Dla '+q.wym+' technika '+WY_TC[se.value]+' nie spełnia warunku normy – przyjęto '+WY_TC[pl.tc]+'.', true); } } }catch(e){} } recalc(); drawAll(); }; td.appendChild(se); tr.appendChild(td); }
         const tRaz = document.createElement('td'); const upd = () => { tRaz.textContent = wyRaz(q) || ''; };
-        { const td = document.createElement('td'); td.appendChild(inp(q.rd, (v) => { q.rd = v; upd(); }, 50)); tr.appendChild(td); } tr.appendChild(tRaz); upd();
-        [['mb',60],['par',40],['uw',140]].forEach(([kk, wd]) => { const td = document.createElement('td'); td.appendChild(inp(q[kk], (v) => { q[kk] = v; }, wd)); tr.appendChild(td); }); }
-      else { const td = document.createElement('td'); td.colSpan = 9; td.className = 'msg'; td.textContent = [r.elem, r.nr ? 'styk '+r.nr : '', zlWym(r)].filter(Boolean).join(' · ')+(other ? ' – w wykazie z '+bDMY(other.data)+(other.brygada ? ' ('+other.brygada+')' : '') : ''); tr.appendChild(td); }
+        { const td = document.createElement('td'); td.appendChild(inp(q.rd, (v) => { q.rd = v; upd(); }, 45)); tr.appendChild(td); } tr.appendChild(tRaz); upd();
+        [['mb',55],['par',35],['uw',130]].forEach(([kk, wd]) => { const td = document.createElement('td'); td.appendChild(inp(q[kk], (v) => { q[kk] = v; }, wd)); tr.appendChild(td); }); }
+      else { const td = document.createElement('td'); td.colSpan = 10; td.className = 'msg'; td.textContent = [r.elem, r.nr ? 'styk '+r.nr : '', zlWym(r)].filter(Boolean).join(' · ')+(other ? ' – w wykazie z '+bDMY(other.data)+(other.brygada ? ' ('+other.brygada+')' : '') : ''); tr.appendChild(td); }
       tb.appendChild(tr); }); };
-  const drawPar = () => { const tb = $w('#wypar'); tb.replaceChildren();
+  const drawPar = () => { const tb = $w('#wypar'); tb.replaceChildren(); const Q = rr.filter(({i}) => sel[i]).map(({i}) => sel[i]);
+    if(!w.par.length){ const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 10; td.className = 'msg'; td.textContent = 'Zaznacz prześwietlone styki – parametry pojawią się same.'; tr.appendChild(td); tb.appendChild(tr); }
     w.par.forEach((p, j) => { const tr = document.createElement('tr'); const td0 = document.createElement('td'); td0.textContent = j+1; tr.appendChild(td0);
-      { const td = document.createElement('td'), se = document.createElement('select'); se.disabled = !!ro; se.style.width = '220px'; se.add(new Option('— wybierz / wpisz obok —', '')); srcs.forEach((s) => se.add(new Option(srcTxt(s), String(s.nr)))); if(p.src && !srcs.some((s) => String(s.nr)===String(p.src))) se.add(new Option(p.srcTxt||p.src, p.src)); se.value = p.src||'';
-        se.onchange = () => { p.src = se.value; const s = srcs.find((x) => String(x.nr)===se.value); p.srcTxt = s ? srcTxt(s) : ''; const A = s ? bRtAct(s, $w('#wyd').value) : null; if(A!=null){ p.akt = String(Math.round(A*10)/10).replace('.', ','); } drawPar(); }; td.appendChild(se); tr.appendChild(td); }
-      [['akt',70],['prad',60],['sfd',60],['czas',60]].forEach(([kk, wd]) => { const td = document.createElement('td'); td.appendChild(inp(p[kk], (v) => { p[kk] = v; }, wd)); tr.appendChild(td); });
-      { const td = document.createElement('td'), se = document.createElement('select'); se.disabled = !!ro; RT_FILMS.forEach((o) => se.add(new Option(o, o))); if(p.blona && !RT_FILMS.includes(p.blona)) se.add(new Option(p.blona, p.blona)); se.value = p.blona||RT_FILMS[0]; se.onchange = () => { p.blona = se.value; }; td.appendChild(se); tr.appendChild(td); }
-      { const td = document.createElement('td'); td.appendChild(inp(p.okl, (v) => { p.okl = v; }, 90)); tr.appendChild(td); }
-      { const td = document.createElement('td'), se = document.createElement('select'); se.disabled = !!ro; Object.keys(WY_MET).forEach((o) => se.add(new Option(WY_MET[o], o))); se.value = p.met||'o'; se.onchange = () => { p.met = se.value; p._met = 1; }; td.appendChild(se); tr.appendChild(td); }
-      { const td = document.createElement('td'); if(!ro && w.par.length>1){ const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = '✕'; b.onclick = () => { w.par.splice(j, 1); drawPar(); }; td.appendChild(b); } tr.appendChild(td); }
+      [['apar',200],['akt',60],['prad',50],['sfd',55],['czas',55],['blona',160],['okl',80]].forEach(([kk, wd]) => { const td = document.createElement('td'); td.appendChild(inp(p[kk], (v) => { p[kk] = v; p._man = 1; }, wd)); tr.appendChild(td); });
+      { const td = document.createElement('td'), se = document.createElement('select'); se.disabled = !!ro; Object.keys(WY_MET).forEach((o) => se.add(new Option(WY_MET[o], o))); se.value = p.met||'o'; se.onchange = () => { p.met = se.value; p._man = 1; }; td.appendChild(se); tr.appendChild(td); }
+      { const td = document.createElement('td'); td.style.fontSize = '12px'; td.textContent = Q.filter((q) => q.par===String(j+1)).map((q) => q.nr).join(', '); if(p._man && !ro){ const b = document.createElement('button'); b.type = 'button'; b.className = 'kb'; b.textContent = '↺'; b.title = 'Przywróć wartości automatyczne'; b.onclick = () => { delete p._man; recalc(); drawAll(); }; td.appendChild(document.createTextNode(' ')); td.appendChild(b); } tr.appendChild(td); }
       tb.appendChild(tr); }); };
-  $w('#wypadd').hidden = !!ro; $w('#wypadd').onclick = () => { const l = w.par[w.par.length-1] || {}; w.par.push(Object.assign({}, l, {czas:''})); drawPar(); };
-  drawRows(); drawPar();
+  const lbl = (sel2) => { const H = [...dlg.querySelectorAll(sel2+' thead th')].map((t) => t.textContent.trim()); dlg.querySelectorAll(sel2+' tbody tr').forEach((tr) => { const tds = [...tr.children]; tr.classList.toggle('wyoff', tds.some((td) => td.colSpan>1)); tds.forEach((td, j) => { if(td.colSpan>1 || !H[j]) return; td.dataset.l = H[j]; }); }); };
+  const drawAll = () => { drawRows(); drawPar(); lbl('.wyt1'); lbl('.wyt2'); };
+  $w('#wysrc').onchange = () => { w.src = $w('#wysrc').value; w.par.forEach((p) => delete p._man); recalc(); drawAll(); };
+  $w('#wybl').onchange = () => { w.blona = $w('#wybl').value; recalc(); drawAll(); };
+  $w('#wyok').oninput = () => { w.okl = $w('#wyok').value; w.par.forEach((p) => { if(!p._man) p.okl = w.okl; }); drawPar(); };
+  $w('#wyd').onchange = () => { w.data = $w('#wyd').value || today; fillSrc(); recalc(); drawAll(); };
+  if(!ro) recalc(); drawAll();
   const btns = $w('.btns'), mk = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = fn; btns.appendChild(b); return b; };
   const collect = () => { w.data = $w('#wyd').value || today; w.os2 = $w('#wyb2').value; w.brygada = [w.autor, w.os2].filter(Boolean).join(', '); w.godz = $w('#wyg').value.trim(); w.rows = rr.filter(({i}) => sel[i]).map(({i}) => sel[i]); w.zm = new Date().toISOString().slice(0,16).replace('T', ' '); };
   if(!ro) mk('Zapisz wykaz', async () => { collect(); if(!w.rows.length) return msg('Zaznacz co najmniej jeden prześwietlony styk.', true); x.wykazy = x.wykazy || []; if(w0) x.wykazy[k] = w; else x.wykazy.push(w); msg('Zapisuję…'); try{ await zlSave('update', z.id, z, x); dlg.close(); dlg.remove(); setMsg('Zapisano wykaz z '+bDMY(w.data)+'.'); drawWy(); }catch(e){ msg(e.message, true); } });
@@ -3956,8 +3998,8 @@ function wyPrint(z, x, w, back){
   h += '<table style="width:100%;border-collapse:collapse"><tr><th style="'+th+';width:20%">Oznaczenie obiektu</th><th style="'+th+';width:18%">Nr rurociągu / zbiornika</th><th style="'+th+';width:16%">Nr styków prześwietlonych</th><th style="'+th+';width:8%">Ilość rdgm na styku</th><th style="'+th+';width:7%">Razem rdgm</th><th style="'+th+';width:7%">Ilość mb</th><th style="'+th+';width:8%">Nr parametr. badania</th><th style="'+th+'">Uwagi</th></tr>';
   for(let i=0;i<N;i++){ const q = rows[i]; h += '<tr style="height:5.4mm">'+(q ? [q.obiekt, q.elem, q.nr, q.rd, wyRaz(q)||'', q.mb, q.par, q.uw].map((v, j) => '<td style="'+c+(j>=3 && j<=6 ? ';text-align:center' : '')+'">'+eh(v==null ? '' : String(v))+'</td>').join('') : ('<td style="'+c+'"></td>').repeat(8))+'</tr>'; }
   h += '<tr><td colspan="3" style="border:0"></td><td style="'+c+';text-align:right;font-weight:bold">Razem</td><td style="'+c+';text-align:center;font-weight:bold">'+(sr||'')+'</td><td style="'+c+';text-align:center;font-weight:bold">'+(sm ? sm.toFixed(2).replace('.', ',') : '')+'</td><td colspan="2" style="border:0"></td></tr></table>';
-  h += '<table style="width:100%;border-collapse:collapse;margin-top:3mm"><tr><th style="'+th+';width:4%">Lp</th><th style="'+th+';width:22%">Defektoskop typ / nr seryjny</th><th style="'+th+';width:12%">Aktywność źródła [Ci] lub napięcie lampy [kV]</th><th style="'+th+';width:8%">Prąd żarzenia</th><th style="'+th+';width:10%">Odległość błony od źródła [mm]</th><th style="'+th+';width:9%">Czas ekspozycji [sek.]</th><th style="'+th+';width:16%">Rodzaj błony</th><th style="'+th+';width:11%">Okładki wzmacniające</th><th style="'+th+'">Metoda*)</th></tr>';
-  const P = w.par||[], NP = Math.max(4, P.length); for(let i=0;i<NP;i++){ const p = P[i]; h += '<tr style="height:5.4mm">'+(p ? [i+1, p.srcTxt||p.src, p.akt, p.prad, p.sfd, p.czas, p.blona, p.okl, p.met].map((v) => '<td style="'+c+';text-align:center">'+eh(v==null ? '' : String(v))+'</td>').join('') : ('<td style="'+c+'"></td>').repeat(9))+'</tr>'; }
+  h += '<table style="width:100%;border-collapse:collapse;margin-top:3mm"><tr><th style="'+th+';width:4%">Lp</th><th style="'+th+';width:22%">Defektoskop (aparat) typ / nr</th><th style="'+th+';width:12%">Aktywność źródła [Ci] lub napięcie lampy [kV]</th><th style="'+th+';width:8%">Prąd żarzenia</th><th style="'+th+';width:10%">Odległość błony od źródła [mm]</th><th style="'+th+';width:9%">Czas ekspozycji [sek.]</th><th style="'+th+';width:16%">Rodzaj błony</th><th style="'+th+';width:11%">Okładki wzmacniające</th><th style="'+th+'">Metoda*)</th></tr>';
+  const P = w.par||[], NP = Math.max(4, P.length); for(let i=0;i<NP;i++){ const p = P[i]; h += '<tr style="height:5.4mm">'+(p ? [i+1, p.apar||p.srcTxt||p.src, p.akt, p.prad, p.sfd, p.czas, p.blona, p.okl, p.met].map((v) => '<td style="'+c+';text-align:center">'+eh(v==null ? '' : String(v))+'</td>').join('') : ('<td style="'+c+'"></td>').repeat(9))+'</tr>'; }
   h += '</table><div style="display:flex;justify-content:space-between;margin-top:2mm;font-size:8pt"><span>*) p – metoda podstawowa; o – obwodowa; e – eliptyczna; pe – półeliptyczna; c – centryczna; xc – ekscentryczna</span><span style="min-width:60mm;text-align:center;border-top:.6pt dotted #000;padding-top:1mm;margin-top:6mm">Badanie wykonał [podpis]</span></div>';
   pg.innerHTML = h; host.appendChild(pg); setPageSize('landscape');
   const after = () => { window.removeEventListener('afterprint', after); if(back) back(); }; window.addEventListener('afterprint', after);
